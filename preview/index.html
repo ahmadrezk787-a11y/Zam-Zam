@@ -2560,13 +2560,17 @@
                         <span class="min-w-0">
                             <span class="block font-black text-slate-800 text-sm truncate">${r.n}</span>
                             <span class="block text-[11px] font-bold text-slate-400 mt-0.5">${String(r.d || '').replace(/-/g, '/')} · ${r.label}</span>
+                            ${r.sub ? '<span class="block text-[11px] font-black text-slate-600 mt-1">' + r.sub + '</span>' : ''}
                         </span>
                         <span class="font-black ${reportTone[r.tone] || 'text-slate-800'} shrink-0">${fmt(r.a)} ج</span>
                     </button>`).join('');
             document.getElementById('reportSheetTitle').textContent = d.title;
             document.getElementById('reportSheetNote').textContent = d.note || '';
+            const footHtml = (d.foot || []).map(f => `<div class="flex justify-between items-center bg-slate-50 rounded-xl p-3 mt-2"><span class="text-sm font-bold text-slate-500">${f.k}</span><span class="font-black text-slate-800">${fmt(f.v)} ج</span></div>`).join('');
             body.innerHTML = rowsHtml
                 + `<div class="flex justify-between items-center bg-slate-800 text-white rounded-2xl p-4 mt-3"><span class="font-black text-sm">الإجمالي</span><span class="font-black text-xl">${fmt(d.total)} ج</span></div>`
+                + footHtml
+                + (d.footNote ? `<p class="text-[11px] font-bold text-slate-400 mt-2">${d.footNote}</p>` : '')
                 + `<p class="text-[11px] font-bold text-slate-400 mt-3">دوس على أي سطر يفتح ملف المريض.</p>`;
             sheet.classList.remove('hidden');
         }
@@ -2603,7 +2607,7 @@
                     if (isPaymentVisit(v)) {
                         paymentsCount++;
                         debtPaid += paid;
-                        if (paid) { detail.cash.push({ n: p.name, d: v.date, a: paid, label: 'سداد على ديون', i: pIdx, tone: 'green' }); detail.paid.push({ n: p.name, d: v.date, a: paid, label: 'سداد على ديون', i: pIdx, tone: 'green' }); }
+                        if (paid) { detail.cash.push({ n: p.name, d: v.date, a: paid, label: 'دفعة على حساب · مش ضمن تكلفة الشهر', i: pIdx, tone: 'green' }); detail.paid.push({ n: p.name, d: v.date, a: paid, label: 'دفعة على حساب · مش ضمن تكلفة الشهر', i: pIdx, tone: 'green' }); }
                     } else {
                         visitsCount++;
                         charged += total;
@@ -2611,8 +2615,8 @@
                         debtGenerated += born;
                         procCount[procName] = (procCount[procName] || 0) + 1;
                         if (total) detail.charged.push({ n: p.name, d: v.date, a: total, label: procName, i: pIdx, tone: 'slate' });
-                        if (paid) detail.cash.push({ n: p.name, d: v.date, a: paid, label: procName, i: pIdx, tone: 'green' });
-                        if (born) detail.born.push({ n: p.name, d: v.date, a: born, label: procName, i: pIdx, tone: 'rose' });
+                        if (paid) detail.cash.push({ n: p.name, d: v.date, a: paid, label: 'دفعة على زيارة · ' + procName, i: pIdx, tone: 'green' });
+                        if (born) detail.born.push({ n: p.name, d: v.date, a: born, label: procName, i: pIdx, tone: 'rose', sub: (Number(p.debt) || 0) > 0 ? ('عليه دلوقتي: ' + fmt(Number(p.debt) || 0) + ' ج') : 'حسابه خالص دلوقتي' });
                     }
                     if (paid) {
                         const share = Math.round(paid * 0.6);
@@ -2621,10 +2625,21 @@
                     }
                 });
             });
+            const bornByPatient = {};
+            detail.born.forEach(r => { bornByPatient[r.i] = (bornByPatient[r.i] || 0) + r.a; });
+            let bornPaidLater = 0;
+            Object.keys(bornByPatient).forEach(k => {
+                const dates = detail.born.filter(r => String(r.i) === k).map(r => r.d).sort();
+                const firstDate = dates[0] || '';
+                const later = detail.paid.filter(r => String(r.i) === k && String(r.d) > String(firstDate)).reduce((a, r) => a + r.a, 0);
+                bornPaidLater += Math.min(later, bornByPatient[k]);
+            });
             lastReportDetail = {
                 charged: { title: 'إجمالي التكلفة المسجلة', note: 'كل زيارة أو إجراء اتسجل في الشهر بتكلفته', rows: detail.charged, total: charged },
                 cash: { title: 'اللي اتقبض كاش', note: 'الدفعات المقدمة على الزيارات + سطور السداد', rows: detail.cash, total: revenue },
-                born: { title: 'ديون اتولدت في الشهر', note: 'تكلفة الزيارة ناقص اللي اتدفع فيها وقتها، بدون أي سداد بعد كده', rows: detail.born, total: debtGenerated },
+                born: { title: 'ديون اتولدت في الشهر', note: 'تكلفة الزيارة ناقص اللي اتدفع فيها وقتها، بدون أي سداد بعد كده', rows: detail.born, total: debtGenerated,
+                    foot: [{ k: 'اتدفع منها بعد كده', v: bornPaidLater }, { k: 'الباقي منها', v: debtGenerated - bornPaidLater }],
+                    footNote: 'الدفعة مش مربوطة بزيارة معينة في البيانات، فبنحسبها على حساب المريض نفسه. الرقم الكبير فوق هو اللي اتولد في الشهر.' },
                 share: { title: 'حصة الطبيب من الكاش (60%)', note: '60% من كل مبلغ اتقبض فعلاً في الشهر', rows: detail.share, total: docShareTotal },
                 paid: { title: 'سداد على ديون', note: 'كل مبلغ اتدفع على حساب، بتاريخه واسم صاحبه', rows: detail.paid, total: debtPaid }
             };
