@@ -1851,7 +1851,7 @@
                 ordered.map(function (row) {
                     const v = row.item.v;
                     const idx = row.item.idx;
-                    const isPayment = v.proc === 'تسديد دفعة حساب';
+                    const isPayment = isPaymentVisit(v);
                     const bal = row.balance;
                     const balText = bal > 0 ? `متبقي: ${fmt(bal)} ج` : (bal < 0 ? `مدفوع زيادة: ${fmt(Math.abs(bal))} ج` : 'خالص');
                     const balClass = bal > 0 ? 'badge-rose' : (bal < 0 ? 'badge-green' : 'badge-gray');
@@ -1863,22 +1863,23 @@
                                     <i class="fa-solid ${isPayment ? 'fa-hand-holding-dollar' : 'fa-tooth'}"></i>
                                 </span>
                                 <div>
-                                    <p class="font-black text-slate-800">${isPayment ? 'تسديد دفعة' : (v.proc || '-')}</p>
+                                    <p class="font-black text-slate-800">${isPayment ? 'سداد على ديون' : (v.proc || '-')}</p>
                                     <p class="text-[11px] font-bold text-slate-400">${(v.date || '').replace(/-/g, '/')} · زيارة رقم ${idx + 1}</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2">
-                                <span class="badge ${balClass}">${balText}</span>
+                                ${isPayment ? '' : '<span class="badge ' + balClass + '">' + balText + '</span>'}
                                 <button onclick="editVisitFromFile(${i}, ${idx})" class="w-9 h-9 rounded-xl bg-slate-50 text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition" title="تعديل"><i class="fa-solid fa-pen"></i></button>
                                 <button onclick="deleteVisitFromFile(${i}, ${idx}, event)" class="w-9 h-9 rounded-xl bg-slate-50 text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition" title="حذف"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </div>
+                        ${isPayment ? `<div class="bg-green-50 border border-green-100 rounded-xl p-4 flex justify-between items-center"><span class="text-sm font-bold text-green-700">سداد على ديون</span><span class="font-black text-green-700 text-lg">${fmt(v.paidAmount)} ج</span></div>` : `
                         <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-3 mb-2">
                             <div class="text-center"><p class="text-[10px] font-bold text-slate-400">التكلفة</p><p class="font-black text-slate-800 text-sm">${fmt(v.totalCost)}</p></div>
                             <div class="text-center border-r border-l border-slate-200"><p class="text-[10px] font-bold text-slate-400">المدفوع</p><p class="font-black text-green-600 text-sm">${fmt(v.paidAmount)}</p></div>
                             <div class="text-center"><p class="text-[10px] font-bold text-slate-400">على الزيارة</p><p class="font-black ${((Number(v.totalCost)||0)-(Number(v.paidAmount)||0)) > 0 ? 'text-rose-600' : 'text-slate-500'} text-sm">${fmt((Number(v.totalCost)||0)-(Number(v.paidAmount)||0))}</p></div>
-                        </div>
-                        ${generateMiniDentalChartHTML(v.dentalChart)}
+                        </div>`}
+                        ${isPayment ? '' : generateMiniDentalChartHTML(v.dentalChart)}
                     </div>`;
                 }).join('');
 
@@ -2335,10 +2336,11 @@
             if(p.visits && p.visits.length > 0) {
                 p.visits.forEach((v) => {
                     let miniChartHtml = generateMiniDentalChartHTML(v.dentalChart);
-                    runningDebt += (v.totalCost - v.paidAmount);
-                    let badgeClass = runningDebt > 0 ? 'badge-rose' : (runningDebt < 0 ? 'badge-green' : 'badge-gray');
-                    let debtText = runningDebt > 0 ? `متبقي: ${fmt(runningDebt)} ج` : (runningDebt < 0 ? `رصيد بزيادة: ${fmt(Math.abs(runningDebt))} ج` : `خالص`);
-                    html += `<div class="bg-white p-5 rounded-2xl border border-slate-100 mb-4 shadow-sm"><div class="flex justify-between items-center mb-4 border-b border-slate-50 pb-3"><span class="badge badge-blue">${v.date.replace(/-/g, '/')}</span><span class="font-black text-slate-800 text-lg">${v.proc}</span></div>${miniChartHtml}<div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 px-4 py-3 rounded-xl border border-slate-100"><div class="flex gap-4"><span class="text-sm font-bold text-slate-600">التكلفة: ${fmt(v.totalCost)}</span><span class="text-slate-300">|</span><span class="text-sm font-bold text-green-600">المدفوع: ${fmt(v.paidAmount)}</span></div><span class="badge ${badgeClass}">${debtText}</span></div></div>`;
+                    const __isPay = isPaymentVisit(v);
+                    if (!__isPay) runningDebt += ((Number(v.totalCost) || 0) - (Number(v.paidAmount) || 0));
+                    let badgeClass = __isPay ? 'badge-green' : (runningDebt > 0 ? 'badge-rose' : (runningDebt < 0 ? 'badge-green' : 'badge-gray'));
+                    let debtText = __isPay ? `سداد على ديون: ${fmt(v.paidAmount)} ج` : (runningDebt > 0 ? `متبقي: ${fmt(runningDebt)} ج` : (runningDebt < 0 ? `رصيد بزيادة: ${fmt(Math.abs(runningDebt))} ج` : `خالص`));
+                    html += `<div class="bg-white p-5 rounded-2xl border border-slate-100 mb-4 shadow-sm"><div class="flex justify-between items-center mb-4 border-b border-slate-50 pb-3"><span class="badge badge-blue">${v.date.replace(/-/g, '/')}</span><span class="font-black text-slate-800 text-lg">${v.proc}</span></div>${miniChartHtml}<div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 px-4 py-3 rounded-xl border border-slate-100">${__isPay ? '<span class="text-sm font-bold text-green-700">دفعة على الحساب</span>' : `<div class="flex gap-4"><span class="text-sm font-bold text-slate-600">التكلفة: ${fmt(v.totalCost)}</span><span class="text-slate-300">|</span><span class="text-sm font-bold text-green-600">المدفوع: ${fmt(v.paidAmount)}</span></div>`}<span class="badge ${badgeClass}">${debtText}</span></div></div>`;
                 });
             } else html = '<p class="text-slate-400 text-sm font-bold text-center py-4">لا يوجد تفاصيل.</p>';
             
