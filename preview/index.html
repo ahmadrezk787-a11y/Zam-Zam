@@ -196,6 +196,7 @@
         </div>
         
         <ul class="space-y-2 flex-1">
+            <li><button onclick="showTab('today-section', this)" class="nav-item"><i class="fa-solid fa-sun ml-2"></i> النهارده</button></li>
             <li><button onclick="showTab('add-patient', this)" class="nav-item active"><i class="fa-solid fa-notes-medical ml-2"></i> تسجيل زيارة</button></li>
             <li><button onclick="showTab('patients-list', this)" class="nav-item"><i class="fa-solid fa-users-rectangle ml-2"></i> سجل المرضى</button></li>
             <li><button onclick="showTab('appointments-section', this)" class="nav-item"><i class="fa-solid fa-calendar-days ml-2"></i> المواعيد القادمة</button></li>
@@ -235,7 +236,8 @@
                 </div>
             </div>
             <div class="flex flex-wrap gap-1.5 w-full justify-center mt-2" id="mobileNavMenu">
-                <button onclick="showTab('add-patient', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-blue-600 hover:bg-blue-500 py-2.5 rounded-xl text-[10px] font-bold transition">زيارة</button>
+<button onclick="showTab('today-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">النهارده</button>
+                                <button onclick="showTab('add-patient', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-blue-600 hover:bg-blue-500 py-2.5 rounded-xl text-[10px] font-bold transition">زيارة</button>
                 <button onclick="showTab('patients-list', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">المرضى</button>
                 <button onclick="showTab('appointments-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">مواعيد</button>
                 <button onclick="showTab('accounts-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">ملخص</button>
@@ -251,6 +253,19 @@
                 <button onclick="openBackupPanel()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 px-3 py-2 rounded-xl text-[10px] font-black transition flex items-center gap-1"><i class="fa-solid fa-clock-rotate-left"></i> النسخ المحفوظة</button>
             </div>
             <p class="text-[10px] font-bold text-slate-300 mt-1 text-center">آخر نسخة احتياطية: <span id="lastBackupTextMobile">لسه مفيش</span></p>
+        </div>
+
+        <div id="today-section" class="tab-section hidden fade-in premium-card p-6 md:p-8 w-full">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4 border-b border-slate-100 pb-6">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-sun"></i></div>
+                    <div>
+                        <h2 class="text-3xl font-black text-slate-800">النهارده</h2>
+                        <p id="todayDateLine" class="text-slate-500 font-bold mt-1 text-sm"></p>
+                    </div>
+                </div>
+            </div>
+            <div id="todayBody"></div>
         </div>
 
         <div id="add-patient" class="tab-section active fade-in max-w-5xl mx-auto premium-card p-6 md:p-10">
@@ -1259,6 +1274,7 @@
             if(tabId === 'bad-debts-section') renderBadDebts();
             if(tabId === 'monthly-report-section') { const rm = document.getElementById('reportMonthInput'); if (rm && !rm.value) { const d = new Date(); rm.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); } renderMonthlyReport(); }
             if(tabId === 'appointments-section') renderAppointments();
+            if(tabId === 'today-section') renderToday();
         }
 
         function calculateFormDebt() {
@@ -1433,8 +1449,120 @@
             renderTable(filtered); 
         }
 
+        function renderToday() {
+            const box = document.getElementById('todayBody');
+            if (!box) return;
+            const now = new Date();
+            const todayNum = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+            const dateLine = document.getElementById('todayDateLine');
+            if (dateLine) dateLine.textContent = now.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+            const aptsToday = (appointments || []).filter(a => dateInfo(a.date).s === todayNum)
+                .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+
+            const visitedNames = {};
+            let visitsCount = 0, paymentsCount = 0, cash = 0, born = 0, owed = 0;
+            patients.forEach(p => {
+                (p.visits || []).forEach(v => {
+                    if (dateInfo(v.date).s !== todayNum) return;
+                    const paid = Number(v.paidAmount) || 0;
+                    cash += paid;
+                    if (isPaymentVisit(v)) { paymentsCount++; }
+                    else {
+                        visitsCount++;
+                        born += Math.max(0, (Number(v.totalCost) || 0) - paid);
+                        visitedNames[(p.name || '').trim().toLowerCase()] = true;
+                    }
+                    if (paid > 0) visitedNames[(p.name || '').trim().toLowerCase()] = true;
+                });
+                allocPatientDebts(p).forEach(r => { if (r.s === todayNum) owed += (r.born - r.paid); });
+            });
+            const peopleCount = Object.keys(visitedNames).length;
+            const hasAnything = visitsCount > 0 || paymentsCount > 0 || aptsToday.length > 0;
+            let owingPatients = 0;
+            patients.forEach(p => {
+                const mine = allocPatientDebts(p).filter(r => r.s === todayNum && (r.born - r.paid) > 0);
+                if (mine.length) owingPatients++;
+            });
+
+            const newVisitRow = `<button type="button" onclick="startNewVisitFromToday()" class="w-full flex items-center justify-between gap-3 bg-white border border-dashed border-slate-300 rounded-2xl px-5 py-4 hover:border-blue-400 hover:bg-blue-50/40 transition mb-6">
+                    <span class="flex items-center gap-3 text-slate-600 font-black text-sm"><i class="fa-solid fa-plus text-blue-600"></i> تسجيل زيارة جديدة</span>
+                    <span class="text-[11px] font-bold text-slate-400">اسم المريض · الإجراء · المبلغ</span>
+                </button>`;
+
+            if (!hasAnything) {
+                box.innerHTML = newVisitRow + `<div class="text-center py-14">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-50 text-slate-300 flex items-center justify-center text-3xl mx-auto mb-4"><i class="fa-regular fa-calendar"></i></div>
+                        <p class="font-black text-slate-600">لسه مفيش حاجة اتسجلت النهارده</p>
+                        <p class="text-sm font-bold text-slate-400 mt-2">أول زيارة تفتح الشيفت، وأول موعد يتسجل هيتكتب هنا.</p>
+                    </div>`;
+                return;
+            }
+
+            const peopleSub = [visitsCount ? fmt(visitsCount) + ' زيارة' : '', paymentsCount ? fmt(paymentsCount) + ' سداد' : ''].filter(Boolean).join(' · ');
+            const cardsHtml = `<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6">
+                        <p class="text-xs font-bold text-slate-500 mb-2"><i class="fa-solid fa-users ml-1"></i> مرضى النهارده</p>
+                        ${peopleCount > 0
+                            ? `<p class="font-black text-4xl text-slate-800">${fmt(peopleCount)}</p>
+                        <p class="text-[11px] font-bold text-slate-400 mt-1">${peopleSub || 'مفيش زيارات'}</p>`
+                            : `<p class="font-black text-xl text-slate-500 leading-snug">لسه محدش جه النهارده</p>
+                        <p class="text-[11px] font-bold text-slate-400 mt-2">${aptsToday.length ? 'فيه ' + fmt(aptsToday.length) + ' موعد مستني' : 'مفيش زيارات ولا مواعيد'}</p>`}
+                    </div>
+                    <div class="bg-green-50 border border-green-100 rounded-3xl p-6">
+                        <p class="text-xs font-bold text-green-700 mb-2"><i class="fa-solid fa-money-bill-wave ml-1"></i> اللي اتقبض النهارده</p>
+                        ${cash > 0
+                            ? `<p class="font-black text-4xl text-green-700">${fmt(cash)} ج</p>
+                        <p class="text-[11px] font-bold text-green-700 mt-1 opacity-70">كاش ودفعات اتقبضت النهارده</p>`
+                            : `<p class="font-black text-xl text-green-700 leading-snug">مفيش كاش اتقبض النهارده</p>
+                        <p class="text-[11px] font-bold text-green-700 mt-2 opacity-70">لسه مفيش دفعة مسجلة</p>`}
+                    </div>
+                    <div class="bg-rose-50 border border-rose-100 rounded-3xl p-6">
+                        <p class="text-xs font-bold text-rose-700 mb-2"><i class="fa-solid fa-receipt ml-1"></i> الباقي من النهارده</p>
+                        ${owed > 0
+                            ? `<p class="font-black text-4xl text-rose-600">${fmt(owed)} ج</p>
+                        <p class="text-[11px] font-bold text-rose-700 mt-1 opacity-70">${owingPatients > 1 ? 'على ' + fmt(owingPatients) + ' مرضى' : 'على مريض واحد'} من زيارات النهارده</p>`
+                            : `<p class="font-black text-xl text-rose-500 leading-snug">مفيش باقي على حد النهارده</p>
+                        <p class="text-[11px] font-bold text-rose-700 mt-2 opacity-70">${born > 0 ? 'كل زيارات النهارده اتسددت' : 'مفيش زيارات لسه عليها فلوس'}</p>`}
+                    </div>
+                </div>`;
+
+            const aptHtml = aptsToday.length === 0
+                ? '<p class="text-slate-400 font-bold text-center py-8">مفيش مواعيد مسجلة النهارده.</p>'
+                : aptsToday.map(a => {
+                    const nm = (a.name || '').trim().toLowerCase();
+                    const came = !!visitedNames[nm];
+                    const t = String(a.time || '');
+                    const passed = t && (t < (String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0')));
+                    const badge = came
+                        ? '<span class="badge badge-green">اتسجل</span>'
+                        : (passed ? '<span class="badge badge-rose">فات ميعاده</span>' : '<span class="badge badge-blue">جاي</span>');
+                    return `<div class="flex justify-between items-center bg-slate-50 p-4 rounded-2xl border border-slate-100 gap-3">
+                            <div class="flex items-center gap-4 min-w-0">
+                                <div class="w-12 h-12 rounded-xl bg-white border border-slate-100 text-slate-500 flex items-center justify-center text-lg shrink-0"><i class="fa-regular fa-clock"></i></div>
+                                <div class="min-w-0">
+                                    <p class="font-black text-slate-800 text-lg truncate">${a.name || '-'}</p>
+                                    <p class="text-[11px] font-bold text-slate-400 mt-0.5">${format12Hour(t) || '-'}${a.notes ? ' · ' + a.notes : ''}</p>
+                                </div>
+                            </div>
+                            ${badge}
+                        </div>`;
+                }).join('');
+
+            box.innerHTML = cardsHtml + newVisitRow + `<div class="premium-card p-6">
+                    <h3 class="text-lg font-black text-slate-800 mb-4"><i class="fa-regular fa-calendar-check text-blue-600 ml-2"></i>مواعيد النهارده</h3>
+                    <div class="space-y-3">${aptHtml}</div>
+                </div>`;
+        }
+
+        function startNewVisitFromToday() {
+            const navBtn = document.querySelector('.nav-item[onclick*="add-patient"]');
+            showTab('add-patient', navBtn);
+        }
+
         function renderTable(data = patients) {
             refreshDataSizeLine();
+            if (document.getElementById('todayBody')) renderToday();
             // عدد المرضى جانب العنوان: العدد كله، ولما يبحث بيبقى «المعروض من الإجمالي»
             const __countEl = document.getElementById('patientsCount');
             if (__countEl) {
@@ -2527,6 +2655,30 @@
             return { m: y + '-' + String(mo).padStart(2, '0'), s: y * 10000 + mo * 100 + da, ok: true };
         }
 
+        // توزيع دفعات المريض على أقدم دين أول بأول. نفس الحساب بيستخدمه التقرير وشاشة النهارده.
+        function allocPatientDebts(p) {
+            const rows = (p.visits || []).filter(v => !isPaymentVisit(v))
+                .map(v => { const di = dateInfo(v.date); return { d: v.date || '', s: di.s, born: Math.max(0, (Number(v.totalCost) || 0) - (Number(v.paidAmount) || 0)), paid: 0, proc: (v.proc || 'غير محدد'), apps: [] }; })
+                .filter(r => r.born > 0 && r.s > 0)
+                .sort((a, b) => a.s - b.s);
+            if (!rows.length) return rows;
+            const pays = (p.visits || []).filter(isPaymentVisit)
+                .map(v => { const di = dateInfo(v.date); return { d: v.date || '', s: di.s, a: Number(v.paidAmount) || 0 }; })
+                .filter(x => x.a > 0)
+                .sort((a, b) => a.s - b.s);
+            pays.forEach(pay => {
+                let left = pay.a;
+                rows.forEach(r => {
+                    if (left <= 0 || pay.s <= r.s) return;
+                    const room = r.born - r.paid;
+                    if (room <= 0) return;
+                    const use = Math.min(room, left);
+                    r.paid += use; r.apps.push({ d: pay.d, a: use }); left -= use;
+                });
+            });
+            return rows;
+        }
+
         function isPaymentVisit(v) {
             if (!v) return false;
             if (v.kind === 'payment') return true;
@@ -2637,27 +2789,10 @@
             let bornOutstanding = 0, bornGenerated2 = 0, bornPaidApplied = 0;
             const bornAlloc = [], bornRows = [], bornPaidRows = [];
             patients.forEach((p, pIdx) => {
-                const all = (p.visits || []).filter(v => !isPaymentVisit(v))
-                    .map(v => { const di = dateInfo(v.date); return { d: v.date || '', s: di.s, born: Math.max(0, (Number(v.totalCost) || 0) - (Number(v.paidAmount) || 0)), paid: 0, proc: (v.proc || 'غير محدد'), inMonth: di.m === month, apps: [] }; })
-                    .filter(r => r.born > 0 && r.s > 0)
-                    .sort((a, b) => a.s - b.s);
+                const all = allocPatientDebts(p);
                 if (!all.length) return;
-                const pays = (p.visits || []).filter(isPaymentVisit)
-                    .map(v => { const di = dateInfo(v.date); return { d: v.date || '', s: di.s, a: Number(v.paidAmount) || 0 }; })
-                    .filter(x => x.a > 0)
-                    .sort((a, b) => a.s - b.s);
-                pays.forEach(pay => {
-                    let left = pay.a;
-                    all.forEach(r => {
-                        if (left <= 0 || pay.s <= r.s) return;
-                        const room = r.born - r.paid;
-                        if (room <= 0) return;
-                        const use = Math.min(room, left);
-                        r.paid += use; r.apps.push({ d: pay.d, a: use }); left -= use;
-                    });
-                });
                 all.forEach(r => {
-                    if (!r.inMonth) return;
+                    if (dateInfo(r.d).m !== month) return;
                     bornGenerated2 += r.born;
                     bornPaidApplied += r.paid;
                     bornRows.push({ n: p.name, d: r.d, a: r.born, label: r.proc, i: pIdx, tone: 'rose' });
