@@ -1389,24 +1389,11 @@
                 patients[editIndex].notes = notes; 
                 if (__oldPatientName && __oldPatientName !== name) migratePatientPhotos(__oldPatientName, name);
                 
-                let __extraPayment = 0;
-                let __todayStr = '';
                 if(patients[editIndex].visits && patients[editIndex].visits.length > 0) {
                     let vIdx = editVisitIndex !== null ? editVisitIndex : patients[editIndex].visits.length - 1;
-                    // حماية: أي زيادة في المدفوع على زيارة قديمة بتتسجل كسطر سداد جديد بتاريخ النهارده،
-                    // والزيارة نفسها ما بتتعدلش في خانة المدفوع عشان تاريخ الدين يفضل زي ما هو.
-                    const __stored = patients[editIndex].visits[vIdx] || {};
-                    const __storedPaid = Number(__stored.paidAmount) || 0;
-                    if (!isPaymentVisit(__stored) && paidAmount > __storedPaid) {
-                        __extraPayment = paidAmount - __storedPaid;
-                        vObj.paidAmount = __storedPaid;
-                    }
+                    // التعديل بيعدل الزيارة نفسها: المدفوع بيتعدل عليها، والتاريخ اللي هو يكتبه هو اللي بيتحفظ،
+                    // من غير أي سطر سداد تلقائي ومن غير ما التاريخ يتقفل على النهارده.
                     patients[editIndex].visits[vIdx] = vObj;
-                    if (__extraPayment > 0) {
-                        const __n = new Date();
-                        __todayStr = __n.getFullYear() + '-' + String(__n.getMonth() + 1).padStart(2, '0') + '-' + String(__n.getDate()).padStart(2, '0');
-                        patients[editIndex].visits.push({ date: __todayStr, proc: 'تسديد دفعة حساب', totalCost: 0, paidAmount: __extraPayment, kind: 'payment', dentalChart: {} });
-                    }
                     
                     let recalculatedTotalCost = 0;
                     let recalculatedPaidAmount = 0;
@@ -1429,8 +1416,7 @@
                     patients[editIndex].proc = proc;
                 }
 
-                if (__extraPayment > 0) triggerAlert(`تم حفظ التعديل، والدفعة ${fmt(__extraPayment)} ج اتسجلت كسطر سداد لوحده بتاريخ ${__todayStr}.`);
-                else triggerAlert("تم تعديل بيانات الزيارة بنجاح!"); 
+                triggerAlert("تم تعديل بيانات الزيارة بنجاح!"); 
                 editIndex = null;
                 editVisitIndex = null;
                 editPatientKey = null;
@@ -2386,7 +2372,7 @@
                             dCash += v.paidAmount; 
                             dActiveDebt += (v.tempActiveDebt || 0); 
                         } 
-                        if (mDate && v.date && v.date.startsWith(mDate)) { 
+                        if (mDate && dateInfo(v.date).m === mDate) { 
                             if (v.proc !== 'تسديد دفعة حساب') mTot += v.totalCost; 
                             mCash += v.paidAmount; 
                             mActiveDebt += (v.tempActiveDebt || 0); 
@@ -2444,7 +2430,7 @@
                     if (p.visits) {
                         let monthlyDebt = 0;
                         p.visits.forEach(v => {
-                            if (v.date && v.date.startsWith(mDate) && v.proc !== 'تسديد دفعة حساب') {
+                            if (dateInfo(v.date).m === mDate && v.proc !== 'تسديد دفعة حساب') {
                                 monthlyDebt += (v.tempActiveDebt || 0);
                             }
                         });
@@ -2537,6 +2523,34 @@
         /* ====== التقرير الشهري ====== */
         // الدفعة بتتسجل كزيارة لوحدها (تكلفة 0 ومدفوع أكبر من 0) أو بالوسم الجديد kind:'payment'.
         // الزيارة العادية هي اللي بتولد دين، والدفعة ما بتقللش دين الشهر اللي اتولدت فيه.
+        function dateInfo(v) {
+            // بيرجع { m: 'yyyy-mm', s: 20261205, ok: true } لو التاريخ مفهوم، أو ok:false لو فاضي أو مش مفهوم.
+            // الغرض: السطور اللي تاريخها مكتوب بشكل تاني (05/12/2026) تتحسب في شهرها بدل ما تختفي.
+            if (v === null || v === undefined) return { m: '', s: 0, ok: false };
+            if (typeof v === 'object') {
+                let d = null;
+                try { if (typeof v.toDate === 'function') d = v.toDate(); else if (v instanceof Date) d = v; } catch (e) { d = null; }
+                if (d && !isNaN(d.getTime())) {
+                    const mm = d.getMonth() + 1, dd = d.getDate();
+                    return { m: d.getFullYear() + '-' + String(mm).padStart(2, '0'), s: d.getFullYear() * 10000 + mm * 100 + dd, ok: true };
+                }
+                return { m: '', s: 0, ok: false };
+            }
+            const str = String(v).trim();
+            if (!str) return { m: '', s: 0, ok: false };
+            let y = 0, mo = 0, da = 0;
+            let mm2 = str.match(/^(\d{4})[-\/.](\d{1,2})(?:[-\/.](\d{1,2}))?/);
+            if (mm2) { y = Number(mm2[1]); mo = Number(mm2[2]); da = Number(mm2[3] || 1); }
+            else {
+                // dd/mm/yyyy بالعرف المصري
+                mm2 = str.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);
+                if (!mm2) return { m: '', s: 0, ok: false };
+                da = Number(mm2[1]); mo = Number(mm2[2]); y = Number(mm2[3]);
+            }
+            if (!(y >= 1900 && y <= 2200) || !(mo >= 1 && mo <= 12) || !(da >= 1 && da <= 31)) return { m: '', s: 0, ok: false };
+            return { m: y + '-' + String(mo).padStart(2, '0'), s: y * 10000 + mo * 100 + da, ok: true };
+        }
+
         function isPaymentVisit(v) {
             if (!v) return false;
             if (v.kind === 'payment') return true;
@@ -2598,9 +2612,15 @@
             const patientNames = {};
             const procCount = {};
             const detail = { charged: [], cash: [], born: [], share: [], paid: [] };
+            const undated = [];
             patients.forEach((p, pIdx) => {
                 (p.visits || []).forEach(v => {
-                    if (!v.date || v.date.indexOf(month) !== 0) return;
+                    const vInfo = dateInfo(v.date);
+                    if (vInfo.m !== month) {
+                        // مفيش سطر بيتشال في السكوت: اللي تاريخه مش مفهوم بيتجمع ويظهر في سطر لوحده
+                        if (!vInfo.ok) undated.push({ n: p.name, d: (v.date === '' || v.date === null || v.date === undefined) ? 'بدون تاريخ' : String(v.date), a: isPaymentVisit(v) ? (Number(v.paidAmount) || 0) : (Number(v.totalCost) || 0), label: (v.proc || 'غير محدد'), i: pIdx, tone: 'rose' });
+                        return;
+                    }
                     patientNames[(p.name || '').trim().toLowerCase()] = true;
                     const paid = Number(v.paidAmount) || 0;
                     const total = Number(v.totalCost) || 0;
@@ -2642,18 +2662,18 @@
             const bornAlloc = [], bornRows = [], bornPaidRows = [];
             patients.forEach((p, pIdx) => {
                 const all = (p.visits || []).filter(v => !isPaymentVisit(v))
-                    .map(v => ({ d: v.date || '', born: Math.max(0, (Number(v.totalCost) || 0) - (Number(v.paidAmount) || 0)), paid: 0, proc: (v.proc || 'غير محدد'), inMonth: (v.date || '').indexOf(month) === 0, apps: [] }))
-                    .filter(r => r.born > 0)
-                    .sort((a, b) => a.d < b.d ? -1 : 1);
+                    .map(v => { const di = dateInfo(v.date); return { d: v.date || '', s: di.s, born: Math.max(0, (Number(v.totalCost) || 0) - (Number(v.paidAmount) || 0)), paid: 0, proc: (v.proc || 'غير محدد'), inMonth: di.m === month, apps: [] }; })
+                    .filter(r => r.born > 0 && r.s > 0)
+                    .sort((a, b) => a.s - b.s);
                 if (!all.length) return;
                 const pays = (p.visits || []).filter(isPaymentVisit)
-                    .map(v => ({ d: v.date || '', a: Number(v.paidAmount) || 0 }))
+                    .map(v => { const di = dateInfo(v.date); return { d: v.date || '', s: di.s, a: Number(v.paidAmount) || 0 }; })
                     .filter(x => x.a > 0)
-                    .sort((a, b) => a.d < b.d ? -1 : 1);
+                    .sort((a, b) => a.s - b.s);
                 pays.forEach(pay => {
                     let left = pay.a;
                     all.forEach(r => {
-                        if (left <= 0 || String(pay.d) <= String(r.d)) return;
+                        if (left <= 0 || pay.s <= r.s) return;
                         const room = r.born - r.paid;
                         if (room <= 0) return;
                         const use = Math.min(room, left);
@@ -2680,6 +2700,7 @@
                 bornPaid: { title: 'اتسدد منه', note: 'دفعات اتدفعت بعد كده على ديون الشهر، وبتتوزع أول بأول على أقدم زيارة عليها دين', rows: bornPaidRows, total: bornPaidApplied },
                 bornLeft: { title: 'الباقي منها', note: 'اللي لسه على المرضى من زيارات الشهر بعد كل اللي اتدفع', rows: bornAlloc, total: bornOutstanding,
                     footNote: 'اتولد ' + fmt(bornGenerated2) + ' ج · اتسدد ' + fmt(bornPaidApplied) + ' ج · الباقي ' + fmt(bornOutstanding) + ' ج' },
+                noDate: { title: 'سطور تاريخها غير مقروء', note: 'السطور دي مش داخلة في أي شهر لأن تاريخها فاضي أو مكتوب بشكل مش مفهوم. افتح ملف المريض وعدّل تاريخها، ومش هتتحسب غير لما يبقى ليها تاريخ.', rows: undated, total: undated.reduce((a, r) => a + (Number(r.a) || 0), 0) },
                 share: { title: 'حصة الطبيب من الكاش (60%)', note: '60% من كل مبلغ اتقبض فعلاً في الشهر', rows: detail.share, total: docShareTotal },
                 paid: { title: 'سداد على ديون', note: 'كل مبلغ اتدفع على حساب، بتاريخه واسم صاحبه', rows: detail.paid, total: debtPaid }
             };
@@ -2733,7 +2754,8 @@
                         <p class="text-[11px] font-bold text-slate-400 mt-1">دوس تشوف كل سطر <i class="fa-solid fa-angle-left text-[9px]"></i></p>
                     </button>
                 </div>
-                <p class="text-[11px] font-bold text-slate-500 text-center mb-5">${Object.keys(patientNames).length} مريض · ${visitsCount} زيارة و ${paymentsCount} عملية سداد في الشهر</p>
+                <p class="text-[11px] font-bold text-slate-500 text-center ${undated.length ? 'mb-2' : 'mb-5'}">${Object.keys(patientNames).length} مريض · ${visitsCount} زيارة و ${paymentsCount} عملية سداد في الشهر</p>
+                ${undated.length ? `<button type="button" onclick="event.stopPropagation(); openReportSheet('noDate')" class="block mx-auto text-[11px] font-black text-rose-700 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2 mb-5 hover:bg-rose-100 transition"><i class="fa-solid fa-triangle-exclamation ml-1"></i> ${undated.length} سطر تاريخه غير مقروء ومش داخل في أي شهر · دوس تشوفه</button>` : ''}
 
                 <div class="mb-6">
                     <button type="button" onclick="toggleReportMore()" class="w-full flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl px-5 py-4 hover:bg-slate-50 transition">
