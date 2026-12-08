@@ -260,7 +260,7 @@
         
         <div class="md:hidden flex flex-col mt-12 mb-6 p-5 rounded-[2rem] shadow-lg gap-3 bg-slate-800 text-white">
             <div class="flex justify-between items-center w-full">
-                <div class="zz-logo bg-white rounded-xl shadow-sm" style="width:96px;height:40px" role="img" aria-label="ZAMZAM Clinic"></div>
+                <div class="bg-white rounded-xl shadow-sm p-1.5" style="width:112px;height:50px"><div class="zz-logo w-full h-full" role="img" aria-label="ZAMZAM Clinic"></div></div>
                 <div class="flex gap-2">
                     <button onclick="exportBackup()" class="text-blue-300 hover:text-blue-200 bg-blue-900/50 p-2 rounded-lg"><i class="fa-solid fa-cloud-arrow-down"></i></button>
                     <button onclick="logoutUser()" class="text-rose-400 hover:text-rose-300 bg-rose-900/50 p-2 rounded-lg"><i class="fa-solid fa-power-off"></i></button>
@@ -1355,6 +1355,8 @@
 
             const btn = document.getElementById('submitBtn'); btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...'; btn.disabled = true;
             const vObj = { date, proc, totalCost, paidAmount, dentalChart: {...currentDentalChart} };
+            // وسم إضافي على السجلات الجديدة بس، عشان تمييز الدفعة يبقى واضح مش معتمد على اسم الإجراء
+            if (type === 'تسديد دفعة' || (totalCost <= 0 && paidAmount > 0)) vObj.kind = 'payment';
 
             if (editIndex === null) {
                 if (type === 'متابعة' || type === 'تسديد دفعة') {
@@ -1363,14 +1365,14 @@
                         if(age) patients[idx].age = age; patients[idx].proc = proc; patients[idx].totalCost += totalCost; 
                         patients[idx].paidAmount += paidAmount; patients[idx].debt = patients[idx].totalCost - patients[idx].paidAmount;
                         if (notes) patients[idx].notes += `\n[${date}]: ${notes}`;
-                        patients[idx].visits.push(vObj); triggerAlert(`تم إضافة المعاملة لـ ${name}!`);
+                        patients[idx].visits.push(vObj); triggerAlert(`تم حفظ بيانات الزيارة وإضافتها لـ ${name}!`);
                     } else {
                         patients.push({ name, age, date, type: 'مريض جديد', proc, totalCost, paidAmount, debt, notes, visits: [vObj] });
                         triggerAlert("تم تسجيل ملف جديد بنجاح!");
                     }
                 } else {
                     patients.push({ name, age, date, type, proc, totalCost, paidAmount, debt, notes, visits: [vObj] });
-                    triggerAlert("تم تسجيل المريض الجديد بنجاح!");
+                    triggerAlert("تم حفظ بيانات الزيارة وتسجيل ملف جديد!");
                 }
             } else {
                 if (editPatientKey) {
@@ -1383,9 +1385,24 @@
                 patients[editIndex].notes = notes; 
                 if (__oldPatientName && __oldPatientName !== name) migratePatientPhotos(__oldPatientName, name);
                 
+                let __extraPayment = 0;
+                let __todayStr = '';
                 if(patients[editIndex].visits && patients[editIndex].visits.length > 0) {
                     let vIdx = editVisitIndex !== null ? editVisitIndex : patients[editIndex].visits.length - 1;
+                    // حماية: أي زيادة في المدفوع على زيارة قديمة بتتسجل كسطر سداد جديد بتاريخ النهارده،
+                    // والزيارة نفسها ما بتتعدلش في خانة المدفوع عشان تاريخ الدين يفضل زي ما هو.
+                    const __stored = patients[editIndex].visits[vIdx] || {};
+                    const __storedPaid = Number(__stored.paidAmount) || 0;
+                    if (!isPaymentVisit(__stored) && paidAmount > __storedPaid) {
+                        __extraPayment = paidAmount - __storedPaid;
+                        vObj.paidAmount = __storedPaid;
+                    }
                     patients[editIndex].visits[vIdx] = vObj;
+                    if (__extraPayment > 0) {
+                        const __n = new Date();
+                        __todayStr = __n.getFullYear() + '-' + String(__n.getMonth() + 1).padStart(2, '0') + '-' + String(__n.getDate()).padStart(2, '0');
+                        patients[editIndex].visits.push({ date: __todayStr, proc: 'تسديد دفعة حساب', totalCost: 0, paidAmount: __extraPayment, kind: 'payment', dentalChart: {} });
+                    }
                     
                     let recalculatedTotalCost = 0;
                     let recalculatedPaidAmount = 0;
@@ -1408,7 +1425,8 @@
                     patients[editIndex].proc = proc;
                 }
 
-                triggerAlert("تم تعديل بيانات الزيارة بنجاح!"); 
+                if (__extraPayment > 0) triggerAlert(`تم حفظ التعديل، والدفعة ${fmt(__extraPayment)} ج اتسجلت كسطر سداد لوحده بتاريخ ${__todayStr}.`);
+                else triggerAlert("تم تعديل بيانات الزيارة بنجاح!"); 
                 editIndex = null;
                 editVisitIndex = null;
                 editPatientKey = null;
@@ -1751,7 +1769,8 @@
         /* ====== ملف المريض الواحد ====== */
         let currentPatientFileIndex = null;
         let patientFileNewestFirst = true;
-        const PHOTO_UPLOAD_ENABLED = true;
+        // مقفول لحد ما يتجرب على قاعدة بياناته الحقيقية؛ الكود موجود ومتختبر على محاكي بس
+        let PHOTO_UPLOAD_ENABLED = false;
         const PHOTO_MAX_EDGE = 1200;
         const PHOTO_QUALITY = 0.72;
         const PHOTO_TARGET_BYTES = 150 * 1024;
@@ -1866,11 +1885,15 @@
                         ${a.notes ? `<span class="text-[11px] font-bold text-slate-500">${a.notes}</span>` : ''}
                     </div>`).join('');
 
-            const photoControl = `
+            const photoControl = PHOTO_UPLOAD_ENABLED ? `
                 <label class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-2xl font-black text-sm cursor-pointer transition shadow-lg">
                     <i class="fa-solid fa-camera"></i> ضيف صورة حالة
                     <input type="file" accept="image/*" class="hidden" onchange="onPhotoFileChosen(this, ${i})">
-                </label>`;
+                </label>` : `
+                <div class="inline-flex items-center gap-2 bg-slate-100 text-slate-500 px-5 py-3 rounded-2xl font-black text-sm border border-slate-200">
+                    <i class="fa-solid fa-lock"></i> رفع الصور متوقف مؤقتاً
+                </div>
+                <p class="text-[11px] font-bold text-slate-400 mt-2">بنختبر تخزين الصور على قاعدة البيانات قبل ما نفتحه.</p>`;
 
             body.innerHTML = `
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -2495,6 +2518,18 @@
         }
 
         /* ====== التقرير الشهري ====== */
+        // الدفعة بتتسجل كزيارة لوحدها (تكلفة 0 ومدفوع أكبر من 0) أو بالوسم الجديد kind:'payment'.
+        // الزيارة العادية هي اللي بتولد دين، والدفعة ما بتقللش دين الشهر اللي اتولدت فيه.
+        function isPaymentVisit(v) {
+            if (!v) return false;
+            if (v.kind === 'payment') return true;
+            const proc = (v.proc || '').trim();
+            if (proc === 'تسديد دفعة حساب' || proc === 'تسديد دفعة') return true;
+            const total = Number(v.totalCost) || 0;
+            const paid = Number(v.paidAmount) || 0;
+            return total <= 0 && paid > 0;
+        }
+
         function renderMonthlyReport() {
             const box = document.getElementById('monthlyReportBody');
             const input = document.getElementById('reportMonthInput');
@@ -2502,20 +2537,23 @@
             const month = input.value;
             if (!month) { box.innerHTML = '<p class="text-center text-slate-400 font-bold py-8">اختار الشهر الأول.</p>'; return; }
 
-            let revenue = 0, charged = 0, debtGenerated = 0, visitsCount = 0;
+            let revenue = 0, charged = 0, debtGenerated = 0, debtPaid = 0, visitsCount = 0, paymentsCount = 0;
             const patientNames = {};
             const procCount = {};
             patients.forEach(p => {
                 (p.visits || []).forEach(v => {
                     if (!v.date || v.date.indexOf(month) !== 0) return;
-                    visitsCount++;
                     patientNames[(p.name || '').trim().toLowerCase()] = true;
                     const paid = Number(v.paidAmount) || 0;
                     const total = Number(v.totalCost) || 0;
                     revenue += paid;
-                    if (v.proc !== 'تسديد دفعة حساب') {
+                    if (isPaymentVisit(v)) {
+                        paymentsCount++;
+                        debtPaid += paid;
+                    } else {
+                        visitsCount++;
                         charged += total;
-                        debtGenerated += (total - paid);
+                        debtGenerated += Math.max(0, total - paid);
                         const key = (v.proc || 'غير محدد').trim();
                         procCount[key] = (procCount[key] || 0) + 1;
                     }
@@ -2552,7 +2590,7 @@
                     <div class="bg-blue-50 border border-blue-100 rounded-3xl p-6">
                         <p class="text-xs font-bold text-blue-700 mb-2"><i class="fa-solid fa-users ml-1"></i> عدد المرضى</p>
                         <p class="font-black text-4xl text-blue-700">${Object.keys(patientNames).length}</p>
-                        <p class="text-[11px] font-bold text-blue-500 mt-1">${visitsCount} زيارة في الشهر</p>
+                        <p class="text-[11px] font-bold text-blue-500 mt-1">${visitsCount} زيارة${paymentsCount ? ' و ' + paymentsCount + ' عملية سداد' : ''} في الشهر</p>
                     </div>
                     <div class="bg-slate-800 rounded-3xl p-6">
                         <p class="text-xs font-bold text-slate-300 mb-2"><i class="fa-solid fa-receipt ml-1"></i> الصافي بعد المشتريات</p>
@@ -2571,6 +2609,9 @@
                             <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">إجمالي التكلفة المسجلة</span><span class="font-black text-slate-800">${fmt(charged)} ج</span></div>
                             <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">اللي اتقبض كاش</span><span class="font-black text-green-600">${fmt(revenue)} ج</span></div>
                             <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">ديون اتولدت في الشهر</span><span class="font-black text-rose-600">${fmt(debtGenerated)} ج</span></div>
+                            <p class="text-[11px] font-bold text-slate-400 px-1">الدين بيتحسب وقت الزيارة ويفضل ثابت، والدفعة اللي بعدها بتتسجل لوحدها وما بتنقصوش.</p>
+                            <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">سداد على ديون</span><span class="font-black text-green-600">${fmt(debtPaid)} ج</span></div>
+                            <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">صافي تغير المديونية</span><span class="font-black ${(debtGenerated - debtPaid) > 0 ? 'text-rose-600' : 'text-slate-800'}">${fmt(debtGenerated - debtPaid)} ج</span></div>
                             <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">حصة الطبيب من الكاش (60%)</span><span class="font-black text-slate-800">${fmt((revenue * 0.6).toFixed(0))} ج</span></div>
                             <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">عدد الزيارات</span><span class="font-black text-slate-800">${visitsCount}</span></div>
                         </div>
@@ -2638,10 +2679,14 @@
             let grandTotal = 0; 
             let monthTotal = 0;
             
+            let shownCount = 0;
             for (let index = purchases.length - 1; index >= 0; index--) {
                 const p = purchases[index];
-                grandTotal += p.total; 
-                if (p.date && p.date.startsWith(selectedMonth)) monthTotal += p.total;
+                grandTotal += p.total;
+                const inMonth = !selectedMonth || (p.date && p.date.startsWith(selectedMonth));
+                if (inMonth) monthTotal += p.total;
+                if (!inMonth) continue;
+                shownCount++;
                 tbody.innerHTML += `
                     <tr>
                         <td class="text-slate-500">${p.date.replace(/-/g, '/')}</td>
@@ -2657,6 +2702,7 @@
                     </tr>`; 
             }
             
+            if (shownCount === 0) tbody.innerHTML = '<tr><td colspan="6" class="text-center text-slate-400 font-bold py-8">مفيش مشتريات مسجلة في الشهر ده.</td></tr>';
             document.getElementById('purGrandTotal').innerText = fmt(grandTotal) + ' ج';
             document.getElementById('monthlyPurTotal').innerText = fmt(monthTotal) + ' ج';
         }
