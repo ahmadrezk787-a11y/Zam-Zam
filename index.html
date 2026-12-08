@@ -3026,7 +3026,7 @@
                     appointments = invSnap.data().appointmentsList || [];
                 }
                 renderTable(); renderAllAccounts(); renderPurchases(); renderShortages(); renderAppointments();
-                showTab('add-patient', document.querySelectorAll('.mobile-nav-btn')[0]);
+                showTab('add-patient', document.querySelector('.mobile-nav-btn[onclick*="add-patient"]'));
                 lastCommittedSnapshot = currentStateSnapshot();
             } catch(e) { console.error(e); triggerAlert("حدث خطأ في جلب بيانات السيرفر", "error"); }
             attachRealtimeListeners();
