@@ -371,7 +371,10 @@
                 <div class="flex items-center gap-4">
                     <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-users"></i></div>
                     <div>
-                        <h2 class="text-3xl font-black text-slate-800">قاعدة بيانات المرضى</h2>
+                        <div class="flex items-baseline gap-3 flex-wrap">
+                            <h2 class="text-3xl font-black text-slate-800">قاعدة بيانات المرضى</h2>
+                            <span id="patientsCount" class="text-sm font-black text-slate-400"></span>
+                        </div>
                         <p class="text-slate-500 font-bold mt-1 text-sm">استعراض وتعديل السجلات الطبية</p>
                     </div>
                 </div>
@@ -1432,6 +1435,13 @@
 
         function renderTable(data = patients) {
             refreshDataSizeLine();
+            // عدد المرضى جانب العنوان: العدد كله، ولما يبحث بيبقى «المعروض من الإجمالي»
+            const __countEl = document.getElementById('patientsCount');
+            if (__countEl) {
+                const __total = patients.length;
+                const __shown = Array.isArray(data) ? data.length : __total;
+                __countEl.textContent = (__shown === __total) ? (fmt(__total) + ' مريض') : (fmt(__shown) + ' من ' + fmt(__total));
+            }
             const container = document.getElementById('patientsCardsContainer');
             if (!container) return;
             container.innerHTML = '';
