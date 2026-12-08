@@ -142,7 +142,11 @@
         .bg-slate-700{ background:var(--zz-navy-2) !important; }
         .premium-card{ box-shadow:0 1px 2px rgba(18,35,60,.05); }
         .input-styled:focus{ border-color:var(--zz-green) !important; box-shadow:0 0 0 4px rgba(47,138,63,.12) !important; }
-        .tooth-filled{ background:var(--zz-navy-2) !important; border-color:var(--zz-navy) !important; }
+        .tooth-filled{ background:#2563eb !important; border-color:#1d4ed8 !important; }
+        .tooth-extracted{ background:#111827 !important; border-color:#000000 !important; }
+        .zz-tooth-decay{ color:#ef4444 !important; }
+        .zz-tooth-fill{ color:#2563eb !important; }
+        .zz-tooth-out{ color:#111827 !important; }
         .bg-indigo-600, .bg-indigo-700, .bg-purple-600, .bg-purple-700, .bg-teal-600, .bg-teal-700{ background:var(--zz-green) !important; }
         .hover\:bg-indigo-700:hover, .hover\:bg-purple-700:hover, .hover\:bg-teal-700:hover{ background:var(--zz-green-d) !important; }
         .bg-indigo-500, .bg-blue-500{ background:var(--zz-navy-2) !important; }
@@ -359,9 +363,9 @@
                     <div class="flex justify-between items-center mb-4">
                         <label class="block text-sm font-black text-slate-800"><i class="fa-solid fa-tooth text-blue-500 ml-2"></i>خريطة الأسنان التفاعلية</label>
                         <div class="flex gap-2 text-[10px] font-bold">
-                            <span class="flex items-center gap-1"><div class="w-3 h-3 bg-rose-500 rounded-sm"></div>تسوس</span>
-                            <span class="flex items-center gap-1"><div class="w-3 h-3 bg-blue-500 rounded-sm"></div>حشو</span>
-                            <span class="flex items-center gap-1"><div class="w-3 h-3 bg-slate-800 rounded-sm"></div>خلع</span>
+                            <span class="flex items-center gap-1"><div class="w-3 h-3 rounded-sm" style="background:#ef4444 !important"></div>تسوس</span>
+                            <span class="flex items-center gap-1"><div class="w-3 h-3 rounded-sm" style="background:#2563eb !important"></div>حشو</span>
+                            <span class="flex items-center gap-1"><div class="w-3 h-3 rounded-sm" style="background:#111827 !important"></div>خلع</span>
                         </div>
                     </div>
                     <div class="overflow-x-auto pb-2">
@@ -1755,9 +1759,9 @@
                 let rowHtml = '<div class="flex flex-nowrap justify-center gap-2 sm:gap-3">';
                 teethArray.forEach(t => {
                     let state = chartData[t]; let iconColor = 'text-slate-200'; let textColor = 'text-slate-400'; let extraClass = '';
-                    if(state === 'decay') { iconColor = 'text-rose-500'; textColor = 'text-rose-700'; }
-                    else if(state === 'filled') { iconColor = 'text-blue-500'; textColor = 'text-blue-700'; }
-                    else if(state === 'extracted') { iconColor = 'text-slate-800'; textColor = 'text-slate-800'; extraClass = 'opacity-30 line-through'; }
+                    if(state === 'decay') { iconColor = 'zz-tooth-decay'; textColor = 'zz-tooth-decay'; }
+                    else if(state === 'filled') { iconColor = 'zz-tooth-fill'; textColor = 'zz-tooth-fill'; }
+                    else if(state === 'extracted') { iconColor = 'zz-tooth-out'; textColor = 'zz-tooth-out'; extraClass = 'opacity-30 line-through'; }
                     rowHtml += `<div class="flex flex-col items-center justify-center min-w-[28px] ${extraClass}"><i class="fa-solid fa-tooth ${iconColor} text-xl sm:text-2xl drop-shadow-sm"></i><span class="text-[10px] font-black mt-1 ${textColor}">${t}</span></div>`;
                 });
                 rowHtml += '</div>'; return rowHtml;
