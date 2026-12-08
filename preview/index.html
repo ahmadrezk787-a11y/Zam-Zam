@@ -113,6 +113,48 @@
         .tooth-decay { background: #ef4444; color: white; border-color: #dc2626; }
         .tooth-filled { background: #3b82f6; color: white; border-color: #2563eb; }
         .tooth-extracted { background: #1e293b; color: white; text-decoration: line-through; border-color: #0f172a; opacity: 0.8; }
+
+        /* ===== B1 skin: calm navy and off-white ===== */
+        :root{ --zz-navy:#0b2545; --zz-navy-2:#12345c; --zz-page:#f3f6fa; --zz-ink:#12233c; --zz-line:#e2e8f0; --zz-green:#2f8a3f; --zz-green-d:#267235; }
+        body{ background-color:var(--zz-page) !important; }
+        #loginScreen{ background:var(--zz-navy) !important; }
+        aside{ background:var(--zz-navy) !important; border-left:0 !important; box-shadow:none !important; }
+        aside .border-b, aside .border-t{ border-color:#1d3b60 !important; }
+        aside .zz-logo{ background-color:#fff !important; border-radius:14px; }
+        aside .nav-item{ color:#c7d3e3 !important; }
+        aside .nav-item i{ color:#8ba0ba !important; }
+        aside .nav-item:hover{ background:var(--zz-navy-2) !important; color:#fff !important; }
+        aside .nav-item.active{ background:var(--zz-page) !important; color:var(--zz-navy) !important; box-shadow:none !important; }
+        aside .nav-item.active i{ color:var(--zz-green) !important; }
+        aside p{ color:#8ba0ba !important; }
+        aside #lastBackupText, aside .text-blue-500, aside .text-blue-600{ color:#f3f6fa !important; }
+        aside .bg-white{ background:var(--zz-navy-2) !important; color:#c7d3e3 !important; border-color:#1d3b60 !important; }
+        aside .bg-rose-50{ background:var(--zz-navy-2) !important; color:#c7d3e3 !important; border-color:#1d3b60 !important; }
+        aside .bg-blue-600{ background:var(--zz-green) !important; color:#fff !important; box-shadow:none !important; }
+        .bg-blue-600{ background:var(--zz-green) !important; }
+        .bg-blue-600:hover, .hover\:bg-blue-700:hover, .hover\:bg-blue-500:hover{ background:var(--zz-green-d) !important; }
+        .text-blue-600, .text-blue-500, .text-blue-700{ color:var(--zz-navy-2) !important; }
+        .text-indigo-500{ color:var(--zz-navy-2) !important; }
+        .bg-blue-50{ background:#eef2f7 !important; }
+        .border-blue-200{ border-color:#dbe3ec !important; }
+        .badge-blue{ background:#eef2f7 !important; color:var(--zz-navy) !important; }
+        .bg-slate-800{ background:var(--zz-navy) !important; }
+        .bg-slate-700{ background:var(--zz-navy-2) !important; }
+        .premium-card{ box-shadow:0 1px 2px rgba(18,35,60,.05); }
+        .input-styled:focus{ border-color:var(--zz-green) !important; box-shadow:0 0 0 4px rgba(47,138,63,.12) !important; }
+        .tooth-filled{ background:var(--zz-navy-2) !important; border-color:var(--zz-navy) !important; }
+        .bg-indigo-600, .bg-indigo-700, .bg-purple-600, .bg-purple-700, .bg-teal-600, .bg-teal-700{ background:var(--zz-green) !important; }
+        .hover\:bg-indigo-700:hover, .hover\:bg-purple-700:hover, .hover\:bg-teal-700:hover{ background:var(--zz-green-d) !important; }
+        .bg-indigo-500, .bg-blue-500{ background:var(--zz-navy-2) !important; }
+        .bg-indigo-50, .bg-purple-50, .bg-purple-100, .bg-teal-50, .bg-teal-100{ background:#eef2f7 !important; }
+        .text-indigo-500, .text-indigo-600, .text-purple-600, .text-teal-500, .text-teal-600{ color:var(--zz-navy-2) !important; }
+        .bg-amber-600, .bg-amber-700{ background:var(--zz-green) !important; }
+        .hover\:bg-amber-700:hover{ background:var(--zz-green-d) !important; }
+        .bg-amber-50, .bg-amber-100{ background:#eef2f7 !important; }
+        .border-amber-200, .border-amber-300{ border-color:#dbe3ec !important; }
+        .text-amber-600, .text-amber-700, .text-amber-800{ color:var(--zz-navy-2) !important; }
+        .text-blue-800, .text-blue-900{ color:var(--zz-navy-2) !important; }
+        .text-blue-400{ color:#93a7bf !important; }
     </style>
 </head>
 <body class="flex h-screen overflow-hidden">
@@ -205,7 +247,8 @@
             <button onclick="openBackupPanel()" class="w-full bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-blue-600 py-2.5 rounded-xl transition flex items-center justify-center gap-2 mb-3 border border-slate-200">
                 <i class="fa-solid fa-clock-rotate-left text-slate-400"></i> النسخ المحفوظة والاسترجاع
             </button>
-            <p class="text-[10px] font-bold text-slate-500 mb-3 leading-5">آخر نسخة احتياطية:<br><span id="lastBackupText" class="text-blue-600 font-black">لسه مفيش</span></p>
+            <p class="text-[10px] font-bold text-slate-500 mb-2 leading-5">آخر نسخة احتياطية:<br><span id="lastBackupText" class="text-blue-600 font-black">لسه مفيش</span></p>
+            <p class="text-[10px] font-bold text-slate-400 mb-3 leading-5">حجم بيانات العيادة: <span id="zzDataSize" class="font-black text-slate-500">—</span></p>
             <button onclick="logoutUser()" class="w-full bg-rose-50 text-xs font-bold text-rose-500 hover:bg-rose-100 py-3 rounded-xl transition flex items-center justify-center gap-2 mb-3 border border-rose-100">
                 <i class="fa-solid fa-arrow-right-from-bracket"></i> تسجيل خروج
             </button>
@@ -1334,9 +1377,11 @@
                     const foundIdx = patients.findIndex(x => x.name === editPatientKey);
                     if (foundIdx !== -1) editIndex = foundIdx;
                 }
+                const __oldPatientName = patients[editIndex].name;
                 patients[editIndex].name = name; 
                 patients[editIndex].age = age; 
                 patients[editIndex].notes = notes; 
+                if (__oldPatientName && __oldPatientName !== name) migratePatientPhotos(__oldPatientName, name);
                 
                 if(patients[editIndex].visits && patients[editIndex].visits.length > 0) {
                     let vIdx = editVisitIndex !== null ? editVisitIndex : patients[editIndex].visits.length - 1;
@@ -1414,6 +1459,7 @@
         }
 
         function renderTable(data = patients) {
+            refreshDataSizeLine();
             const container = document.getElementById('patientsCardsContainer');
             if (!container) return;
             container.innerHTML = '';
@@ -1705,9 +1751,19 @@
         /* ====== ملف المريض الواحد ====== */
         let currentPatientFileIndex = null;
         let patientFileNewestFirst = true;
-        const PHOTO_UPLOAD_ENABLED = false; // Firebase Storage لسه مش مفعّل في مشروع zamzam-clinic-a7e58
-        const PHOTO_MAX_EDGE = 1600;
-        const PHOTO_QUALITY = 0.82;
+        const PHOTO_UPLOAD_ENABLED = true;
+        const PHOTO_MAX_EDGE = 1200;
+        const PHOTO_QUALITY = 0.72;
+        const PHOTO_TARGET_BYTES = 150 * 1024;
+        const PHOTO_DOC_MAX_BYTES = 700 * 1024;
+        const PHOTO_COLLECTION = 'patientPhotos';
+        const PHOTO_STATS_COLLECTION = 'clinicPhotoStats';
+        const PHOTO_BUDGET_WARN_BYTES = 300 * 1024 * 1024;
+        const PHOTO_BUDGET_STOP_BYTES = 450 * 1024 * 1024;
+        let patientPhotosCache = {};
+        let patientPhotosState = {};
+        let patientPhotosError = {};
+        let photoUsageCache = null;
 
         function openPatientFile(i) {
             const p = patients[i];
@@ -1755,7 +1811,6 @@
             const visitCount = (p.visits && p.visits.length) || 0;
             const lastVisit = getLastMedicalVisitDate(p) || p.date || '';
             const myAppointments = (appointments || []).filter(a => (a.name || '').trim().toLowerCase() === (p.name || '').trim().toLowerCase());
-            const photos = Array.isArray(p.photos) ? p.photos : [];
             const allergies = (p.allergies || '').trim();
             const chronic = (p.chronic || '').trim();
 
@@ -1811,23 +1866,11 @@
                         ${a.notes ? `<span class="text-[11px] font-bold text-slate-500">${a.notes}</span>` : ''}
                     </div>`).join('');
 
-            const photosHtml = photos.length === 0 ? '<p class="text-slate-400 font-bold text-center py-4 text-sm">مفيش صور حالة مرفوعة.</p>' :
-                `<div class="grid grid-cols-2 md:grid-cols-4 gap-3">${photos.map((ph, pi) => `
-                    <div class="relative group rounded-2xl overflow-hidden border border-slate-100 bg-slate-50">
-                        <a href="${ph.url}" target="_blank" rel="noopener"><img src="${ph.url}" alt="صورة حالة" class="w-full h-32 object-cover"></a>
-                        <button onclick="removePatientPhoto(${i}, ${pi})" class="absolute top-2 left-2 w-8 h-8 rounded-lg bg-white/90 text-rose-500 opacity-0 group-hover:opacity-100 transition flex items-center justify-center" title="إزالة"><i class="fa-solid fa-xmark"></i></button>
-                        <p class="text-[10px] font-bold text-slate-400 px-2 py-1">${(ph.at || '').split('T')[0]}</p>
-                    </div>`).join('')}</div>`;
-
-            const photoControl = PHOTO_UPLOAD_ENABLED ? `
+            const photoControl = `
                 <label class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-2xl font-black text-sm cursor-pointer transition shadow-lg">
                     <i class="fa-solid fa-camera"></i> ضيف صورة حالة
                     <input type="file" accept="image/*" class="hidden" onchange="onPhotoFileChosen(this, ${i})">
-                </label>` : `
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-right">
-                    <p class="font-black text-amber-800 text-sm mb-1"><i class="fa-solid fa-lock ml-1"></i> رفع الصور مقفول دلوقتي</p>
-                    <p class="text-xs font-bold text-amber-700 leading-6">صور الحالة محتاجة تفعيل Firebase Storage في مشروع العيادة الأول. لحد ما يتفعل، الزرار مقفول ومفيش أي حاجة بتتحفظ. باقي الملف شغال عادي.</p>
-                </div>`;
+                </label>`;
 
             body.innerHTML = `
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -1898,10 +1941,11 @@
 
             <div class="premium-card p-6 md:p-8 mb-6">
                 <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-lg font-black text-slate-800"><i class="fa-solid fa-images text-indigo-500 ml-2"></i>صور الحالة (${photos.length})</h3>
+                    <h3 class="text-lg font-black text-slate-800"><i class="fa-solid fa-images text-indigo-500 ml-2"></i>صور الحالة (<span id="pfPhotosCount">…</span>)</h3>
                     ${photoControl}
                 </div>
-                ${photosHtml}
+                <div id="pfPhotosWrap" class="mt-4"><p class="text-slate-400 font-bold text-center py-4 text-sm"><i class="fa-solid fa-circle-notch fa-spin ml-2"></i>بنجيب صور المريض...</p></div>
+                <p id="pfPhotoUsage" class="text-[11px] font-bold text-slate-400 mt-3"></p>
             </div>
 
             <div class="premium-card p-6 md:p-8 mb-6">
@@ -1909,6 +1953,7 @@
                 <textarea id="pfNotes" class="input-styled h-32 resize-none">${(p.notes || '').replace(/</g, '&lt;')}</textarea>
                 <button onclick="savePatientNotes(${i})" class="mt-3 bg-slate-800 hover:bg-slate-700 text-white px-6 py-3 rounded-xl font-black text-sm transition"><i class="fa-solid fa-check ml-1"></i> حفظ الملاحظات</button>
             </div>`;
+            loadPatientPhotos(i);
             if (!silent) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -1960,30 +2005,76 @@
             triggerAlert('اكتب المبلغ اللي اتدفع في خانة «المدفوع كاش» واحفظ');
         }
 
-        function compressImageFile(file) {
+        function photoKeyFor(name) {
+            const clean = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().toLowerCase();
+            return clean.slice(0, 120) || 'patient';
+        }
+
+        function photoFailText(e) {
+            const code = e && e.code ? String(e.code) : '';
+            if (code === 'permission-denied') return 'مش مسموح بالوصول لصور المرضى';
+            if (code === 'resource-exhausted') return 'مساحة Firebase خلصت';
+            if (code === 'unavailable') return 'النت واقع دلوقتي';
+            return 'حصلت مشكلة في الصور';
+        }
+
+        function loadImageFromFile(file) {
             return new Promise(function (resolve, reject) {
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    const img = new Image();
-                    img.onload = function () {
-                        const scale = Math.min(1, PHOTO_MAX_EDGE / Math.max(img.width, img.height));
-                        const w = Math.max(1, Math.round(img.width * scale));
-                        const h = Math.max(1, Math.round(img.height * scale));
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w; canvas.height = h;
-                        const ctx = canvas.getContext('2d');
-                        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
-                        ctx.drawImage(img, 0, 0, w, h);
-                        canvas.toBlob(function (blob) {
-                            if (blob) resolve(blob); else reject(new Error('مش قادر أضغط الصورة'));
-                        }, 'image/jpeg', PHOTO_QUALITY);
-                    };
-                    img.onerror = function () { reject(new Error('الملف ده مش صورة')); };
-                    img.src = e.target.result;
-                };
-                reader.onerror = function () { reject(new Error('مش قادر أقرأ الملف')); };
-                reader.readAsDataURL(file);
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = function () { resolve({ img: img, revoke: function () { URL.revokeObjectURL(url); } }); };
+                img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('الملف ده مش صورة')); };
+                img.src = url;
             });
+        }
+
+        function canvasToBlob(canvas, quality) {
+            return new Promise(function (resolve) {
+                canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', quality);
+            });
+        }
+
+        function blobToBase64(blob) {
+            return new Promise(function (resolve, reject) {
+                const fr = new FileReader();
+                fr.onload = function () {
+                    const out = String(fr.result || '');
+                    resolve(out.indexOf(',') >= 0 ? out.split(',')[1] : out);
+                };
+                fr.onerror = function () { reject(new Error('مش قادر أقرأ الصورة')); };
+                fr.readAsDataURL(blob);
+            });
+        }
+
+        async function compressImageFile(file) {
+            const loaded = await loadImageFromFile(file);
+            const img = loaded.img;
+            const qualities = [PHOTO_QUALITY, 0.64, 0.56, 0.48, 0.4];
+            const baseScale = Math.min(1, PHOTO_MAX_EDGE / Math.max(img.width, img.height));
+            let w = Math.max(1, Math.round(img.width * baseScale));
+            let h = Math.max(1, Math.round(img.height * baseScale));
+            let best = null;
+            try {
+                for (let pass = 0; pass < 3; pass++) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    for (let qi = 0; qi < qualities.length; qi++) {
+                        const blob = await canvasToBlob(canvas, qualities[qi]);
+                        if (!blob) continue;
+                        if (!best || blob.size < best.blob.size) best = { blob: blob, w: w, h: h, quality: qualities[qi] };
+                        if (blob.size <= PHOTO_TARGET_BYTES) { qi = qualities.length; pass = 9; break; }
+                    }
+                    if (best && best.blob.size <= PHOTO_TARGET_BYTES) break;
+                    w = Math.max(1, Math.round(w * 0.82));
+                    h = Math.max(1, Math.round(h * 0.82));
+                }
+            } finally { loaded.revoke(); }
+            if (!best) throw new Error('مش قادر أضغط الصورة');
+            const base64 = await blobToBase64(best.blob);
+            return { base64: base64, bytes: best.blob.size, w: best.w, h: best.h, quality: best.quality };
         }
 
         function onPhotoFileChosen(input, i) {
@@ -1992,38 +2083,207 @@
             if (file) uploadPatientPhoto(file, i);
         }
 
+        async function getPhotoUsage(force) {
+            if (!currentUserUid) return { totalBytes: 0, count: 0 };
+            if (!force && photoUsageCache) return photoUsageCache;
+            try {
+                const snap = await db.collection(PHOTO_STATS_COLLECTION).doc(currentUserUid).get();
+                const d = (snap && snap.exists && snap.data()) ? snap.data() : {};
+                photoUsageCache = { totalBytes: Number(d.totalBytes) || 0, count: Number(d.count) || 0 };
+            } catch (e) {
+                photoUsageCache = photoUsageCache || { totalBytes: 0, count: 0 };
+            }
+            return photoUsageCache;
+        }
+
+        async function bumpPhotoUsage(deltaBytes, deltaCount) {
+            if (!currentUserUid) return;
+            const cur = await getPhotoUsage(false);
+            const next = {
+                uid: currentUserUid,
+                totalBytes: Math.max(0, cur.totalBytes + deltaBytes),
+                count: Math.max(0, cur.count + deltaCount),
+                updatedAt: new Date().toISOString()
+            };
+            photoUsageCache = next;
+            try {
+                await db.collection(PHOTO_STATS_COLLECTION).doc(currentUserUid).set(next, { merge: true });
+            } catch (e) { console.warn('photo stats', e); }
+        }
+
         async function uploadPatientPhoto(file, i) {
-            if (!PHOTO_UPLOAD_ENABLED) { triggerAlert('رفع الصور مقفول لحد ما يتفعل Firebase Storage', 'error'); return; }
+            if (!PHOTO_UPLOAD_ENABLED) return;
             const p = patients[i];
             if (!p || !currentUserUid) return;
-            triggerAlert('بنضغط الصورة وبنرفعها...');
+            const key = photoKeyFor(p.name);
+            triggerAlert('بنضغط الصورة...');
             try {
-                const blob = await compressImageFile(file);
-                const safeName = (p.name || 'patient').trim().replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, '_').slice(0, 40) || 'patient';
-                const path = 'clinics/' + currentUserUid + '/patients/' + safeName + '/' + Date.now() + '.jpg';
-                const storageRef = firebase.storage().ref(path);
-                await storageRef.put(blob);
-                const url = await storageRef.getDownloadURL();
-                if (!Array.isArray(p.photos)) p.photos = [];
-                p.photos.push({ url: url, path: path, at: new Date().toISOString(), bytes: blob.size });
-                renderPatientFile(i, true);
-                saveAndSyncSystemData();
-                triggerAlert('تم رفع الصورة');
+                const comp = await compressImageFile(file);
+                if (comp.bytes > PHOTO_DOC_MAX_BYTES) throw new Error('الصورة لسه كبيرة بعد الضغط');
+                const usage = await getPhotoUsage(true);
+                if (usage.totalBytes + comp.bytes > PHOTO_BUDGET_STOP_BYTES) {
+                    triggerAlert('مساحة الصور قربت تخلص. امسح صور قديمة الأول.', 'error');
+                    return;
+                }
+                await db.collection(PHOTO_COLLECTION).add({
+                    uid: currentUserUid,
+                    patientKey: key,
+                    patientName: p.name || '',
+                    data: comp.base64,
+                    mime: 'image/jpeg',
+                    bytes: comp.bytes,
+                    w: comp.w, h: comp.h, quality: comp.quality,
+                    at: new Date().toISOString(),
+                    app: 'zamzam-clinic'
+                });
+                await bumpPhotoUsage(comp.bytes, 1);
+                triggerAlert('تم رفع الصورة (' + Math.round(comp.bytes / 1024) + ' ك.ب)');
+                await loadPatientPhotos(i, true);
             } catch (e) {
                 console.error('photo upload', e);
-                triggerAlert('مش قادر أرفع الصورة: ' + (e && e.message ? e.message : ''), 'error');
+                if (e && e.code === 'permission-denied') patientPhotosState[key] = 'denied';
+                paintPatientPhotos(i);
+                triggerAlert(photoFailText(e) + ': ' + (e && e.message ? e.message : ''), 'error');
             }
         }
 
-        function removePatientPhoto(i, photoIndex) {
+        async function loadPatientPhotos(i, force) {
             const p = patients[i];
-            if (!p || !Array.isArray(p.photos)) return;
-            showCustomConfirm('تشيل الصورة من ملف المريض؟ الصورة نفسها مش بتتمسح من التخزين، بس مش هتظهر في الملف.', function () {
-                p.photos.splice(photoIndex, 1);
-                renderPatientFile(i, true);
-                saveAndSyncSystemData();
-                triggerAlert('تم إزالة الصورة من الملف');
+            if (!p || !currentUserUid) return;
+            const key = photoKeyFor(p.name);
+            if (!force && patientPhotosState[key] === 'ready') { paintPatientPhotos(i); return; }
+            patientPhotosState[key] = 'loading';
+            paintPatientPhotos(i);
+            try {
+                const snap = await db.collection(PHOTO_COLLECTION)
+                    .where('uid', '==', currentUserUid)
+                    .where('patientKey', '==', key)
+                    .get();
+                const list = [];
+                snap.forEach(function (doc) {
+                    const d = doc.data() || {};
+                    if (!d.data) return;
+                    list.push({
+                        id: doc.id,
+                        dataUrl: 'data:' + (d.mime || 'image/jpeg') + ';base64,' + d.data,
+                        bytes: Number(d.bytes) || 0,
+                        at: d.at || ''
+                    });
+                });
+                list.sort(function (x, y) { return (x.at || '') < (y.at || '') ? 1 : -1; });
+                patientPhotosCache[key] = list;
+                patientPhotosState[key] = 'ready';
+                patientPhotosError[key] = '';
+            } catch (e) {
+                console.warn('photos load', e);
+                patientPhotosState[key] = (e && e.code === 'permission-denied') ? 'denied' : 'error';
+                patientPhotosError[key] = e && e.message ? e.message : '';
+            }
+            paintPatientPhotos(i);
+        }
+
+        function paintPatientPhotos(i) {
+            const wrap = document.getElementById('pfPhotosWrap');
+            const p = patients[i];
+            if (!wrap || !p) return;
+            const key = photoKeyFor(p.name);
+            const state = patientPhotosState[key] || 'loading';
+            const list = patientPhotosCache[key] || [];
+            const countEl = document.getElementById('pfPhotosCount');
+            if (countEl) countEl.textContent = state === 'ready' ? String(list.length) : '…';
+            if (state === 'loading') {
+                wrap.innerHTML = '<p class="text-slate-400 font-bold text-center py-4 text-sm"><i class="fa-solid fa-circle-notch fa-spin ml-2"></i>بنجيب صور المريض...</p>';
+                return;
+            }
+            if (state === 'denied') {
+                wrap.innerHTML = '<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-right"><p class="font-black text-amber-800 text-sm mb-1">مش مسموح بالوصول لصور المرضى</p><p class="text-xs font-bold text-amber-700 leading-6">إعدادات الصلاحيات في Firebase مش بتسمح بمجموعة الصور. باقي الملف شغال عادي.</p></div>';
+                return;
+            }
+            if (state === 'error') {
+                wrap.innerHTML = '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-right"><p class="font-black text-slate-700 text-sm">مش قادرين نجيب الصور دلوقتي. افتح الملف تاني.</p></div>';
+                return;
+            }
+            if (!list.length) {
+                wrap.innerHTML = '<p class="text-slate-400 font-bold text-center py-4 text-sm">مفيش صور حالة مرفوعة.</p>';
+                paintPhotoUsageLine();
+                return;
+            }
+            wrap.innerHTML = '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">' + list.map(function (ph) {
+                return '<div class="relative group rounded-2xl overflow-hidden border border-slate-100 bg-slate-50">'
+                    + '<a href="' + ph.dataUrl + '" target="_blank" rel="noopener"><img src="' + ph.dataUrl + '" alt="صورة حالة" class="w-full h-32 object-cover" loading="lazy"></a>'
+                    + '<button onclick="removePatientPhotoById(' + i + ', \'' + ph.id + '\')" class="absolute top-2 left-2 w-8 h-8 rounded-lg bg-white/90 text-rose-500 opacity-0 group-hover:opacity-100 transition flex items-center justify-center" title="إزالة"><i class="fa-solid fa-xmark"></i></button>'
+                    + '<p class="text-[10px] font-bold text-slate-400 px-2 py-1">' + String(ph.at || '').split('T')[0] + '</p>'
+                    + '</div>';
+            }).join('') + '</div>';
+            paintPhotoUsageLine();
+        }
+
+        async function paintPhotoUsageLine() {
+            const el = document.getElementById('pfPhotoUsage');
+            if (!el) return;
+            const u = await getPhotoUsage(false);
+            const mb = function (n) { return (n / (1024 * 1024)).toFixed(1); };
+            let line = 'صور الحالة: ' + u.count + ' صورة · ' + mb(u.totalBytes) + ' ميجا من ' + mb(PHOTO_BUDGET_STOP_BYTES) + ' ميجا';
+            if (u.totalBytes >= PHOTO_BUDGET_WARN_BYTES) line += ' · المساحة قربت تخلص';
+            el.textContent = line;
+        }
+
+        function removePatientPhotoById(i, docId) {
+            const p = patients[i];
+            if (!p || !docId) return;
+            const key = photoKeyFor(p.name);
+            showCustomConfirm('الصورة هتتشال نهائي من ملف المريض. متأكد؟', async function () {
+                try {
+                    let bytes = 0;
+                    const hit = (patientPhotosCache[key] || []).filter(function (x) { return x.id === docId; })[0];
+                    if (hit) bytes = hit.bytes || 0;
+                    await db.collection(PHOTO_COLLECTION).doc(docId).delete();
+                    await bumpPhotoUsage(-bytes, -1);
+                    triggerAlert('تم مسح الصورة');
+                    await loadPatientPhotos(i, true);
+                } catch (e) {
+                    console.error('photo delete', e);
+                    triggerAlert(photoFailText(e) + ': ' + (e && e.message ? e.message : ''), 'error');
+                }
             });
+        }
+
+        async function migratePatientPhotos(oldName, newName) {
+            const oldKey = photoKeyFor(oldName);
+            const newKey = photoKeyFor(newName);
+            if (oldKey === newKey || !currentUserUid) return;
+            try {
+                const snap = await db.collection(PHOTO_COLLECTION)
+                    .where('uid', '==', currentUserUid)
+                    .where('patientKey', '==', oldKey)
+                    .get();
+                const jobs = [];
+                snap.forEach(function (doc) {
+                    jobs.push(db.collection(PHOTO_COLLECTION).doc(doc.id).set({ patientKey: newKey, patientName: newName }, { merge: true }));
+                });
+                if (jobs.length) await Promise.all(jobs);
+                if (patientPhotosCache[oldKey]) { patientPhotosCache[newKey] = patientPhotosCache[oldKey]; delete patientPhotosCache[oldKey]; }
+            } catch (e) { console.warn('photo migrate', e); }
+        }
+
+        function estimateClinicDataBytes() {
+            try {
+                return new Blob([JSON.stringify({
+                    patientsList: (typeof patients !== 'undefined' ? patients : []),
+                    purchasesList: (typeof purchases !== 'undefined' ? purchases : []),
+                    shortagesList: (typeof shortages !== 'undefined' ? shortages : []),
+                    appointmentsList: (typeof appointments !== 'undefined' ? appointments : [])
+                })]).size;
+            } catch (e) { return 0; }
+        }
+
+        function refreshDataSizeLine() {
+            const el = document.getElementById('zzDataSize');
+            if (!el) return;
+            const bytes = estimateClinicDataBytes();
+            el.textContent = bytes >= 1048576
+                ? (bytes / 1048576).toFixed(1) + ' ميجا'
+                : Math.max(1, Math.round(bytes / 1024)) + ' ك.ب';
         }
 
         function openModal(i) {
