@@ -2228,7 +2228,7 @@
             }
             if (!list.length) {
                 wrap.innerHTML = '<p class="text-slate-400 font-bold text-center py-4 text-sm">مفيش صور حالة مرفوعة.</p>';
-                paintPhotoUsageLine();
+                paintPhotoUsageLine(i);
                 return;
             }
             wrap.innerHTML = '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">' + list.map(function (ph) {
@@ -2238,17 +2238,28 @@
                     + '<p class="text-[10px] font-bold text-slate-400 px-2 py-1">' + String(ph.at || '').split('T')[0] + '</p>'
                     + '</div>';
             }).join('') + '</div>';
-            paintPhotoUsageLine();
+            paintPhotoUsageLine(i);
         }
 
-        async function paintPhotoUsageLine() {
+        // الأرقام كلها من نفس اللستة اللي بتتعرض فوق: عدد صور المريض وحجمها، وبعدها إجمالي العيادة لوحده
+        function paintPhotoUsageLine(i) {
             const el = document.getElementById('pfPhotoUsage');
             if (!el) return;
-            const u = await getPhotoUsage(false);
-            const mb = function (n) { return (n / (1024 * 1024)).toFixed(1); };
-            let line = 'صور الحالة: ' + u.count + ' صورة · ' + mb(u.totalBytes) + ' ميجا من ' + mb(PHOTO_BUDGET_STOP_BYTES) + ' ميجا';
-            if (u.totalBytes >= PHOTO_BUDGET_WARN_BYTES) line += ' · المساحة قربت تخلص';
-            el.textContent = line;
+            const p = patients[i];
+            const key = p ? photoKeyFor(p.name) : '';
+            const list = patientPhotosCache[key] || [];
+            const ownBytes = list.reduce(function (a, ph) { return a + (Number(ph.bytes) || 0); }, 0);
+            const size = function (n) {
+                if (!n) return '0 ك.ب';
+                return n >= 1024 * 1024 ? (n / (1024 * 1024)).toFixed(1) + ' ميجا' : Math.max(1, Math.round(n / 1024)) + ' ك.ب';
+            };
+            const own = 'صور المريض: ' + list.length + ' صورة · ' + size(ownBytes);
+            el.textContent = own;
+            getPhotoUsage(false).then(function (u) {
+                let line = own + ' · إجمالي العيادة: ' + u.count + ' صورة · ' + size(u.totalBytes) + ' من ' + Math.round(PHOTO_BUDGET_STOP_BYTES / (1024 * 1024)) + ' ميجا';
+                if (u.totalBytes >= PHOTO_BUDGET_WARN_BYTES) line += ' · المساحة قربت تخلص';
+                el.textContent = line;
+            }).catch(function () {});
         }
 
         function removePatientPhotoById(i, docId) {
