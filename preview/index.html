@@ -2636,12 +2636,45 @@
                 const later = detail.paid.filter(r => String(r.i) === k && String(r.d) > String(firstDate)).reduce((a, r) => a + r.a, 0);
                 bornPaidLater += Math.min(later, bornByPatient[k]);
             });
+            // الديون بتتشال أول بأول: دفعات المريض بتتوزع على أقدم زيارة عليها دين (بأي شهر)،
+            // وكارت الشهر بياخد اللي لسه على زيارات الشهر ده بعد التوزيع.
+            let bornOutstanding = 0;
+            const bornAlloc = [];
+            patients.forEach((p, pIdx) => {
+                const all = (p.visits || []).filter(v => !isPaymentVisit(v))
+                    .map(v => ({ d: v.date || '', born: Math.max(0, (Number(v.totalCost) || 0) - (Number(v.paidAmount) || 0)), paid: 0, proc: (v.proc || 'غير محدد'), inMonth: (v.date || '').indexOf(month) === 0 }))
+                    .filter(r => r.born > 0)
+                    .sort((a, b) => a.d < b.d ? -1 : 1);
+                if (!all.length) return;
+                const pays = (p.visits || []).filter(isPaymentVisit)
+                    .map(v => ({ d: v.date || '', a: Number(v.paidAmount) || 0 }))
+                    .filter(x => x.a > 0)
+                    .sort((a, b) => a.d < b.d ? -1 : 1);
+                pays.forEach(pay => {
+                    let left = pay.a;
+                    all.forEach(r => {
+                        if (left <= 0 || String(pay.d) <= String(r.d)) return;
+                        const room = r.born - r.paid;
+                        if (room <= 0) return;
+                        const use = Math.min(room, left);
+                        r.paid += use; left -= use;
+                    });
+                });
+                all.forEach(r => {
+                    if (!r.inMonth) return;
+                    const rest = r.born - r.paid;
+                    if (rest <= 0) return;
+                    bornOutstanding += rest;
+                    bornAlloc.push({ n: p.name, d: r.d, a: rest, label: r.proc, i: pIdx, tone: 'rose',
+                        sub: 'اتولد ' + fmt(r.born) + ' ج · اتسدد ' + fmt(r.paid) + ' ج' });
+                });
+            });
             lastReportDetail = {
                 charged: { title: 'إجمالي التكلفة المسجلة', note: 'كل زيارة أو إجراء اتسجل في الشهر بتكلفته', rows: detail.charged, total: charged },
                 cash: { title: 'اللي اتقبض كاش', note: 'الدفعات المقدمة على الزيارات + سطور السداد', rows: detail.cash, total: revenue },
-                born: { title: 'ديون اتولدت في الشهر', note: 'تكلفة الزيارة ناقص اللي اتدفع فيها وقتها، بدون أي سداد بعد كده', rows: detail.born, total: debtGenerated,
-                    foot: [{ k: 'اتدفع منها بعد كده', v: bornPaidLater }, { k: 'الباقي منها', v: debtGenerated - bornPaidLater }],
-                    footNote: 'الدفعة مش مربوطة بزيارة معينة في البيانات، فبنحسبها على حساب المريض نفسه. الرقم الكبير فوق هو اللي اتولد في الشهر.' },
+                born: { title: 'ديون الشهر المستحقة', note: 'اللي لسه على المرضى من زيارات الشهر بعد كل اللي اتدفع', rows: bornAlloc, total: bornOutstanding,
+                    foot: [{ k: 'اتولد في الشهر', v: debtGenerated }, { k: 'اتسدد منه', v: debtGenerated - bornOutstanding }],
+                    footNote: 'الديون بتتشال أول بأول: كل دفعة بتتوزع على أقدم زيارة عليها دين لنفس المريض.' },
                 share: { title: 'حصة الطبيب من الكاش (60%)', note: '60% من كل مبلغ اتقبض فعلاً في الشهر', rows: detail.share, total: docShareTotal },
                 paid: { title: 'سداد على ديون', note: 'كل مبلغ اتدفع على حساب، بتاريخه واسم صاحبه', rows: detail.paid, total: debtPaid }
             };
@@ -2675,8 +2708,9 @@
                         <p class="text-[11px] font-bold text-green-700 mt-1 opacity-70">دوس تشوف كل سطر <i class="fa-solid fa-angle-left text-[9px]"></i></p>
                     </button>
                     <button type="button" onclick="event.stopPropagation(); openReportSheet('born')" class="text-right bg-rose-50 border border-rose-100 rounded-3xl p-6 hover:bg-rose-100/70 transition">
-                        <p class="text-xs font-bold text-rose-700 mb-2"><i class="fa-solid fa-receipt ml-1"></i> ديون اتولدت في الشهر</p>
-                        <p class="font-black text-4xl text-rose-600">${fmt(debtGenerated)} ج</p>
+                        <p class="text-xs font-bold text-rose-700 mb-2"><i class="fa-solid fa-receipt ml-1"></i> ديون الشهر المستحقة</p>
+                        <p class="font-black text-4xl text-rose-600">${fmt(bornOutstanding)} ج</p>
+                        <p class="text-[11px] font-bold text-rose-700 mt-1">اتولد ${fmt(debtGenerated)} · اتسدد منه ${fmt(debtGenerated - bornOutstanding)}</p>
                         <p class="text-[11px] font-bold text-rose-700 mt-1 opacity-70">دوس تشوف كل سطر <i class="fa-solid fa-angle-left text-[9px]"></i></p>
                     </button>
                     <button type="button" onclick="event.stopPropagation(); openReportSheet('share')" class="text-right bg-slate-800 rounded-3xl p-6 hover:opacity-90 transition">
@@ -2694,6 +2728,7 @@
                     </button>
                     <div id="reportMore" class="hidden mt-2 space-y-2">
                         <button type="button" onclick="event.stopPropagation(); openReportSheet('charged')" class="w-full flex justify-between items-center bg-slate-50 hover:bg-slate-100 rounded-xl p-3 transition"><span class="text-sm font-bold text-slate-500">إجمالي التكلفة المسجلة</span><span class="font-black text-slate-800">${fmt(charged)} ج <i class="fa-solid fa-angle-left text-[10px] text-slate-400 mr-1"></i></span></button>
+                        <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">ديون اتولدت في الشهر</span><span class="font-black text-slate-800">${fmt(debtGenerated)} ج</span></div>
                         <button type="button" onclick="event.stopPropagation(); openReportSheet('paid')" class="w-full flex justify-between items-center bg-slate-50 hover:bg-slate-100 rounded-xl p-3 transition"><span class="text-sm font-bold text-slate-500">سداد على ديون</span><span class="font-black text-green-600">${fmt(debtPaid)} ج <i class="fa-solid fa-angle-left text-[10px] text-slate-400 mr-1"></i></span></button>
                         <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">صافي تغير المديونية</span><span class="font-black ${(debtGenerated - debtPaid) > 0 ? 'text-rose-600' : 'text-slate-800'}">${fmt(debtGenerated - debtPaid)} ج</span></div>
                         <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">المشتريات</span><span class="font-black text-slate-800">${fmt(purchasesTotal)} ج</span></div>
