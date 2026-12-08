@@ -2541,35 +2541,81 @@
             return total <= 0 && paid > 0;
         }
 
+        let lastReportDetail = {};
+        const reportTone = { green: 'text-green-600', rose: 'text-rose-600', slate: 'text-slate-800' };
+        function openReportSheet(kind) {
+            const d = lastReportDetail[kind];
+            const sheet = document.getElementById('reportSheet');
+            const body = document.getElementById('reportSheetBody');
+            if (!d || !sheet || !body) return;
+            const rows = d.rows.slice().sort((a, b) => (a.d || '') < (b.d || '') ? 1 : -1);
+            const rowsHtml = rows.length === 0
+                ? '<p class="text-slate-400 font-bold text-center py-10 text-sm">مفيش تفاصيل للرقم ده في الشهر.</p>'
+                : rows.map(r => `
+                    <button type="button" onclick="closeReportSheet(); openPatientFile(${r.i});" class="w-full text-right flex items-center justify-between gap-3 bg-slate-50 hover:bg-white border border-slate-100 hover:border-slate-200 rounded-2xl p-4 mb-2 transition">
+                        <span class="min-w-0">
+                            <span class="block font-black text-slate-800 text-sm truncate">${r.n}</span>
+                            <span class="block text-[11px] font-bold text-slate-400 mt-0.5">${String(r.d || '').replace(/-/g, '/')} · ${r.label}</span>
+                        </span>
+                        <span class="font-black ${reportTone[r.tone] || 'text-slate-800'} shrink-0">${fmt(r.a)} ج</span>
+                    </button>`).join('');
+            document.getElementById('reportSheetTitle').textContent = d.title;
+            document.getElementById('reportSheetNote').textContent = d.note || '';
+            body.innerHTML = rowsHtml
+                + `<div class="flex justify-between items-center bg-slate-800 text-white rounded-2xl p-4 mt-3"><span class="font-black text-sm">الإجمالي</span><span class="font-black text-xl">${fmt(d.total)} ج</span></div>`
+                + `<p class="text-[11px] font-bold text-slate-400 mt-3">دوس على أي سطر يفتح ملف المريض.</p>`;
+            sheet.classList.remove('hidden');
+        }
+        function closeReportSheet() { const s = document.getElementById('reportSheet'); if (s) s.classList.add('hidden'); }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeReportSheet(); });
+
         function renderMonthlyReport() {
+            closeReportSheet();
             const box = document.getElementById('monthlyReportBody');
             const input = document.getElementById('reportMonthInput');
             if (!box || !input) return;
             const month = input.value;
             if (!month) { box.innerHTML = '<p class="text-center text-slate-400 font-bold py-8">اختار الشهر الأول.</p>'; return; }
 
-            let revenue = 0, charged = 0, debtGenerated = 0, debtPaid = 0, visitsCount = 0, paymentsCount = 0;
+            let revenue = 0, charged = 0, debtGenerated = 0, debtPaid = 0, visitsCount = 0, paymentsCount = 0, docShareTotal = 0;
             const patientNames = {};
             const procCount = {};
-            patients.forEach(p => {
+            const detail = { charged: [], cash: [], born: [], share: [] };
+            patients.forEach((p, pIdx) => {
                 (p.visits || []).forEach(v => {
                     if (!v.date || v.date.indexOf(month) !== 0) return;
                     patientNames[(p.name || '').trim().toLowerCase()] = true;
                     const paid = Number(v.paidAmount) || 0;
                     const total = Number(v.totalCost) || 0;
+                    const procName = (v.proc || 'غير محدد').trim();
                     revenue += paid;
                     if (isPaymentVisit(v)) {
                         paymentsCount++;
                         debtPaid += paid;
+                        if (paid) detail.cash.push({ n: p.name, d: v.date, a: paid, label: 'سداد على ديون', i: pIdx, tone: 'green' });
                     } else {
                         visitsCount++;
                         charged += total;
-                        debtGenerated += Math.max(0, total - paid);
-                        const key = (v.proc || 'غير محدد').trim();
-                        procCount[key] = (procCount[key] || 0) + 1;
+                        const born = Math.max(0, total - paid);
+                        debtGenerated += born;
+                        procCount[procName] = (procCount[procName] || 0) + 1;
+                        if (total) detail.charged.push({ n: p.name, d: v.date, a: total, label: procName, i: pIdx, tone: 'slate' });
+                        if (paid) detail.cash.push({ n: p.name, d: v.date, a: paid, label: procName, i: pIdx, tone: 'green' });
+                        if (born) detail.born.push({ n: p.name, d: v.date, a: born, label: procName, i: pIdx, tone: 'rose' });
+                    }
+                    if (paid) {
+                        const share = Math.round(paid * 0.6);
+                        docShareTotal += share;
+                        if (share) detail.share.push({ n: p.name, d: v.date, a: share, label: procName + ' · 60%', i: pIdx, tone: 'slate' });
                     }
                 });
             });
+            lastReportDetail = {
+                charged: { title: 'إجمالي التكلفة المسجلة', note: 'كل زيارة أو إجراء اتسجل في الشهر بتكلفته', rows: detail.charged, total: charged },
+                cash: { title: 'اللي اتقبض كاش', note: 'الدفعات المقدمة على الزيارات + سطور السداد', rows: detail.cash, total: revenue },
+                born: { title: 'ديون اتولدت في الشهر', note: 'تكلفة الزيارة ناقص اللي اتدفع فيها وقتها، بدون أي سداد بعد كده', rows: detail.born, total: debtGenerated },
+                share: { title: 'حصة الطبيب من الكاش (60%)', note: '60% من كل مبلغ اتقبض فعلاً في الشهر', rows: detail.share, total: docShareTotal }
+            };
             const purchasesTotal = purchases.filter(x => x.date && x.date.indexOf(month) === 0).reduce((a, b) => a + (Number(b.total) || 0), 0);
             const treatments = Object.keys(procCount).map(k => ({ name: k, count: procCount[k] })).sort((a, b) => b.count - a.count).slice(0, 8);
             const maxCount = treatments.length ? treatments[0].count : 1;
@@ -2594,10 +2640,10 @@
                     <span class="badge badge-blue text-base px-5 py-2">تقرير شهر ${monthLabel}</span>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    <div class="bg-green-50 border border-green-100 rounded-3xl p-6">
+                    <button type="button" onclick="event.stopPropagation(); openReportSheet('cash')" class="text-right bg-green-50 border border-green-100 rounded-3xl p-6 hover:bg-green-100/70 transition">
                         <p class="text-xs font-bold text-green-700 mb-2"><i class="fa-solid fa-money-bill-wave ml-1"></i> الإيراد (اللي اتقبض فعلاً)</p>
                         <p class="font-black text-4xl text-green-700">${fmt(revenue)} ج</p>
-                    </div>
+                    </button>
                     <div class="bg-blue-50 border border-blue-100 rounded-3xl p-6">
                         <p class="text-xs font-bold text-blue-700 mb-2"><i class="fa-solid fa-users ml-1"></i> عدد المرضى</p>
                         <p class="font-black text-4xl text-blue-700">${Object.keys(patientNames).length}</p>
@@ -2617,13 +2663,13 @@
                     <div class="premium-card p-6">
                         <h3 class="text-lg font-black text-slate-800 mb-4"><i class="fa-solid fa-calculator text-slate-500 ml-2"></i>أرقام الشهر</h3>
                         <div class="space-y-3">
-                            <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">إجمالي التكلفة المسجلة</span><span class="font-black text-slate-800">${fmt(charged)} ج</span></div>
-                            <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">اللي اتقبض كاش</span><span class="font-black text-green-600">${fmt(revenue)} ج</span></div>
-                            <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">ديون اتولدت في الشهر</span><span class="font-black text-rose-600">${fmt(debtGenerated)} ج</span></div>
+                            <button type="button" onclick="event.stopPropagation(); openReportSheet('charged')" class="w-full flex justify-between items-center bg-slate-50 hover:bg-slate-100 rounded-xl p-3 transition"><span class="text-sm font-bold text-slate-500">إجمالي التكلفة المسجلة</span><span class="font-black text-slate-800">${fmt(charged)} ج <i class="fa-solid fa-angle-left text-[10px] text-slate-400 mr-1"></i></span></button>
+                            <button type="button" onclick="event.stopPropagation(); openReportSheet('cash')" class="w-full flex justify-between items-center bg-slate-50 hover:bg-slate-100 rounded-xl p-3 transition"><span class="text-sm font-bold text-slate-500">اللي اتقبض كاش</span><span class="font-black text-green-600">${fmt(revenue)} ج <i class="fa-solid fa-angle-left text-[10px] text-slate-400 mr-1"></i></span></button>
+                            <button type="button" onclick="event.stopPropagation(); openReportSheet('born')" class="w-full flex justify-between items-center bg-slate-50 hover:bg-slate-100 rounded-xl p-3 transition"><span class="text-sm font-bold text-slate-500">ديون اتولدت في الشهر</span><span class="font-black text-rose-600">${fmt(debtGenerated)} ج <i class="fa-solid fa-angle-left text-[10px] text-slate-400 mr-1"></i></span></button>
                             <p class="text-[11px] font-bold text-slate-400 px-1">الدين بيتحسب وقت الزيارة ويفضل ثابت، والدفعة اللي بعدها بتتسجل لوحدها وما بتنقصوش.</p>
                             <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">سداد على ديون</span><span class="font-black text-green-600">${fmt(debtPaid)} ج</span></div>
                             <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">صافي تغير المديونية</span><span class="font-black ${(debtGenerated - debtPaid) > 0 ? 'text-rose-600' : 'text-slate-800'}">${fmt(debtGenerated - debtPaid)} ج</span></div>
-                            <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">حصة الطبيب من الكاش (60%)</span><span class="font-black text-slate-800">${fmt((revenue * 0.6).toFixed(0))} ج</span></div>
+                            <button type="button" onclick="event.stopPropagation(); openReportSheet('share')" class="w-full flex justify-between items-center bg-slate-50 hover:bg-slate-100 rounded-xl p-3 transition"><span class="text-sm font-bold text-slate-500">حصة الطبيب من الكاش (60%)</span><span class="font-black text-slate-800">${fmt(docShareTotal)} ج <i class="fa-solid fa-angle-left text-[10px] text-slate-400 mr-1"></i></span></button>
                             <div class="flex justify-between items-center bg-slate-50 rounded-xl p-3"><span class="text-sm font-bold text-slate-500">عدد الزيارات</span><span class="font-black text-slate-800">${visitsCount}</span></div>
                         </div>
                     </div>
@@ -2773,5 +2819,19 @@
         renderDentalChartUI();
 
     </script>
+    <div id="reportSheet" class="hidden fixed inset-0 z-[300]">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeReportSheet()"></div>
+        <div class="absolute inset-0 md:left-auto md:right-0 md:w-[540px] bg-white shadow-2xl flex flex-col">
+            <div class="flex items-start justify-between gap-4 p-6 border-b border-slate-100">
+                <div>
+                    <h3 id="reportSheetTitle" class="font-black text-slate-800 text-xl"></h3>
+                    <p id="reportSheetNote" class="text-[11px] font-bold text-slate-400 mt-1"></p>
+                </div>
+                <button onclick="closeReportSheet()" class="text-slate-400 hover:text-rose-500 bg-slate-50 hover:bg-rose-50 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="reportSheetBody" class="p-6 overflow-y-auto flex-1"></div>
+        </div>
+    </div>
+
 </body>
 </html>
