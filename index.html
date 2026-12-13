@@ -363,7 +363,15 @@
                     </div>
                     <div>
                         <label class="block text-sm font-bold text-green-700 mb-2">المدفوع كاش (ج.م)</label>
-                        <input type="number" id="paidAmount" placeholder="0" oninput="calculateFormDebt()" class="input-styled !text-2xl !font-black text-green-700 border-none shadow-sm ring-1 ring-green-100 text-center">
+                        <input type="number" id="paidAmount" placeholder="0" oninput="calculateFormDebt();updateDoctorFullHint()" class="input-styled !text-2xl !font-black text-green-700 border-none shadow-sm ring-1 ring-green-100 text-center">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="flex items-start gap-3 bg-white border border-emerald-200 rounded-2xl p-4 cursor-pointer hover:border-emerald-400 transition">
+                            <input type="checkbox" id="doctorFullPay" onchange="updateDoctorFullHint()" class="mt-1 w-5 h-5 accent-emerald-600 shrink-0">
+                            <span class="text-sm font-black text-slate-700">الدفعة دي كاملة ليا أنا (العيادة مسامحة في نسبتها)
+                                <span id="doctorFullHint" class="block text-[11px] font-bold text-slate-400 mt-1">المبلغ اللي في «المدفوع كاش» هيتحسب بالنسبه العاديه ٦٠٪</span>
+                            </span>
+                        </label>
                     </div>
                     <div class="col-span-2 pt-6 border-t border-slate-200 flex justify-between items-center">
                         <span class="font-bold text-slate-500">نتيجة حساب هذه الجلسة:</span>
@@ -488,7 +496,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="doctor-cash-card p-8 rounded-3xl flex justify-between items-center">
                         <div>
-                            <p class="text-sm font-bold text-blue-200 mb-1">حصة الطبيب المستحقة الآن (كاش 60%)</p>
+                            <p class="text-sm font-bold text-blue-200 mb-1">حصة الطبيب من كاش اليوم</p>
                             <h4 class="text-5xl font-black" id="dailyDocCashShare">0 ج</h4>
                         </div>
                         <i class="fa-solid fa-sack-dollar text-6xl text-blue-400 opacity-50"></i>
@@ -531,7 +539,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="doctor-cash-card p-8 rounded-3xl flex justify-between items-center">
                         <div>
-                            <p class="text-sm font-bold text-blue-200 mb-1">إجمالي حصة الكاش للشهر (60%)</p>
+                            <p class="text-sm font-bold text-blue-200 mb-1">حصة الطبيب من كاش الشهر</p>
                             <h4 class="text-5xl font-black" id="monthlyDocCashShare">0 ج</h4>
                         </div>
                         <i class="fa-solid fa-stethoscope text-6xl text-blue-400 opacity-50"></i>
@@ -1345,6 +1353,9 @@
             const vObj = { date, proc, totalCost, paidAmount, dentalChart: {...currentDentalChart} };
             // وسم إضافي على السجلات الجديدة بس، عشان تمييز الدفعة يبقى واضح مش معتمد على اسم الإجراء
             if (type === 'تسديد دفعة' || (totalCost <= 0 && paidAmount > 0)) vObj.kind = 'payment';
+            // الدفعة الكاملة للطبيب: علامة على السطر نفسه، مش على الزيارة
+            const __dfp = document.getElementById('doctorFullPay');
+            if (__dfp && __dfp.checked && paidAmount > 0) vObj.doctorFull = true;
 
             if (editIndex === null) {
                 if (type === 'متابعة' || type === 'تسديد دفعة') {
@@ -1411,14 +1422,17 @@
             document.getElementById('formPreviousDebt').classList.add('hidden');
             document.getElementById('totalCost').readOnly = false; document.getElementById('totalCost').classList.remove('bg-slate-100');
             currentDentalChart = {}; renderDentalChartUI();
+            if (__dfp) __dfp.checked = false;
+            updateDoctorFullHint();
             btn.innerHTML = `<i class="fa-solid fa-check"></i> حفظ بيانات الزيارة`; btn.disabled = false;
             saveAndSyncSystemData();
         }
 
+        // آخر زيارة حقيقية للمريض، مش سطر سداد: السداد مش زيارة والكارت مايعرضهوش كتاريخ زيارة
         function getLastMedicalVisitDate(patient) {
             if (!patient.visits || patient.visits.length === 0) return patient.date;
             for (let i = patient.visits.length - 1; i >= 0; i--) {
-                if (patient.visits[i].proc !== 'تسديد دفعة حساب') {
+                if (!isPaymentVisit(patient.visits[i]) && patient.visits[i].date) {
                     return patient.visits[i].date;
                 }
             }
@@ -1954,7 +1968,7 @@
                                     <i class="fa-solid ${isPayment ? 'fa-hand-holding-dollar' : 'fa-tooth'}"></i>
                                 </span>
                                 <div>
-                                    <p class="font-black text-slate-800">${isPayment ? 'سداد على ديون' : (v.proc || '-')}</p>
+                                    <p class="font-black text-slate-800">${isPayment ? 'سداد على ديون' : (v.proc || '-')}${v.doctorFull ? ' <span class="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">كاملة للطبيب</span>' : ''}</p>
                                     <p class="text-[11px] font-bold text-slate-400">${(v.date || '').replace(/-/g, '/')} · زيارة رقم ${idx + 1}</p>
                                 </div>
                             </div>
@@ -2452,8 +2466,8 @@
             const dDate = document.getElementById('dailyAccountDate').value; 
             const mDate = document.getElementById('monthlyAccountDate').value; 
             
-            let dTot = 0, dCash = 0, dActiveDebt = 0;
-            let mTot = 0, mCash = 0, mActiveDebt = 0;
+            let dTot = 0, dCash = 0, dActiveDebt = 0, dDocShare = 0;
+            let mTot = 0, mCash = 0, mActiveDebt = 0, mDocShare = 0;
             
             patients.forEach(p => { 
                 if (p.visits) {
@@ -2475,11 +2489,13 @@
                         if (v.date === dDate) { 
                             if (v.proc !== 'تسديد دفعة حساب') dTot += v.totalCost; 
                             dCash += v.paidAmount; 
+                            dDocShare += doctorShareOf(v);
                             dActiveDebt += (v.tempActiveDebt || 0); 
                         } 
                         if (mDate && dateInfo(v.date).m === mDate) { 
                             if (v.proc !== 'تسديد دفعة حساب') mTot += v.totalCost; 
                             mCash += v.paidAmount; 
+                            mDocShare += doctorShareOf(v);
                             mActiveDebt += (v.tempActiveDebt || 0); 
                         } 
                     }); 
@@ -2488,7 +2504,7 @@
             
             document.getElementById('dailyTotalVal').innerText = fmt(dTot) + ' ج'; 
             document.getElementById('dailyCashCollected').innerText = fmt(dCash) + ' ج'; 
-            document.getElementById('dailyDocCashShare').innerText = fmt((dCash * 0.60).toFixed(0)) + ' ج'; 
+            document.getElementById('dailyDocCashShare').innerText = fmt(dDocShare) + ' ج'; 
             
             let dDebtEl = document.getElementById('dailyDebtGenerated');
             dDebtEl.innerText = fmt(dActiveDebt) + ' ج';
@@ -2497,7 +2513,7 @@
 
             document.getElementById('monthlyTotalVal').innerText = fmt(mTot) + ' ج'; 
             document.getElementById('monthlyCashCollected').innerText = fmt(mCash) + ' ج'; 
-            document.getElementById('monthlyDocCashShare').innerText = fmt((mCash * 0.60).toFixed(0)) + ' ج'; 
+            document.getElementById('monthlyDocCashShare').innerText = fmt(mDocShare) + ' ج'; 
             
             let mDebtEl = document.getElementById('monthlyDebtGenerated');
             mDebtEl.innerText = fmt(mActiveDebt) + ' ج';
@@ -2680,6 +2696,31 @@
             return rows;
         }
 
+        // نصيب الطبيب من أي سطر: ٦٠٪ زي العادي، أو المبلغ كله لو السطر معلّم إنه دفعة كاملة ليه.
+        // السطور القديمة مفيهاش العلامة دي، فبتفضل ٦٠٪ من غير أي ترحيل.
+        function doctorShareOf(v) {
+            const paid = Number(v && v.paidAmount) || 0;
+            if (v && v.doctorFull) return paid;
+            return Math.round(paid * 0.6);
+        }
+
+        function updateDoctorFullHint() {
+            const cb = document.getElementById('doctorFullPay');
+            const hint = document.getElementById('doctorFullHint');
+            if (!cb || !hint) return;
+            const amt = parseFloat(document.getElementById('paidAmount').value) || 0;
+            if (!cb.checked) {
+                hint.innerText = 'المبلغ اللي في «المدفوع كاش» هيتحسب بالنسبه العاديه ٦٠٪';
+                hint.className = 'block text-[11px] font-bold text-slate-400 mt-1';
+            } else if (amt > 0) {
+                hint.innerText = 'هيتسجل ' + fmt(amt) + ' ج كاملة ليك، والعياده مش واخده منها حاجه';
+                hint.className = 'block text-[11px] font-bold text-emerald-700 mt-1';
+            } else {
+                hint.innerText = 'اكتب المبلغ اللي خدته في «المدفوع كاش»';
+                hint.className = 'block text-[11px] font-bold text-emerald-700 mt-1';
+            }
+        }
+
         function isPaymentVisit(v) {
             if (!v) return false;
             if (v.kind === 'payment') return true;
@@ -2737,7 +2778,7 @@
             const month = input.value;
             if (!month) { box.innerHTML = '<p class="text-center text-slate-400 font-bold py-8">اختار الشهر الأول.</p>'; return; }
 
-            let revenue = 0, charged = 0, debtGenerated = 0, debtPaid = 0, visitsCount = 0, paymentsCount = 0, docShareTotal = 0;
+            let revenue = 0, charged = 0, debtGenerated = 0, debtPaid = 0, visitsCount = 0, paymentsCount = 0, docShareTotal = 0, hasFullPay = false;
             const patientNames = {};
             const procCount = {};
             const detail = { charged: [], cash: [], born: [], share: [], paid: [] };
@@ -2770,9 +2811,10 @@
                         if (born) detail.born.push({ n: p.name, d: v.date, a: born, label: procName, i: pIdx, tone: 'rose', sub: (Number(p.debt) || 0) > 0 ? ('عليه دلوقتي: ' + fmt(Number(p.debt) || 0) + ' ج') : 'حسابه خالص دلوقتي' });
                     }
                     if (paid) {
-                        const share = Math.round(paid * 0.6);
+                        const share = doctorShareOf(v);
+                        if (v.doctorFull) hasFullPay = true;
                         docShareTotal += share;
-                        if (share) detail.share.push({ n: p.name, d: v.date, a: share, label: procName + ' · 60%', i: pIdx, tone: 'slate' });
+                        if (share) detail.share.push({ n: p.name, d: v.date, a: share, label: procName + (v.doctorFull ? ' · كاملة للطبيب' : ' · 60%'), i: pIdx, tone: 'slate' });
                     }
                 });
             });
@@ -2813,7 +2855,7 @@
                 bornLeft: { title: 'الباقي منها', note: 'اللي لسه على المرضى من زيارات الشهر بعد كل اللي اتدفع', rows: bornAlloc, total: bornOutstanding,
                     footNote: 'اتولد ' + fmt(bornGenerated2) + ' ج · اتسدد ' + fmt(bornPaidApplied) + ' ج · الباقي ' + fmt(bornOutstanding) + ' ج' },
                 noDate: { title: 'سطور تاريخها غير مقروء', note: 'السطور دي مش داخلة في أي شهر لأن تاريخها فاضي أو مكتوب بشكل مش مفهوم. افتح ملف المريض وعدّل تاريخها، ومش هتتحسب غير لما يبقى ليها تاريخ.', rows: undated, total: undated.reduce((a, r) => a + (Number(r.a) || 0), 0) },
-                share: { title: 'حصة الطبيب من الكاش (60%)', note: '60% من كل مبلغ اتقبض فعلاً في الشهر', rows: detail.share, total: docShareTotal },
+                share: { title: 'حصة الطبيب من الكاش', note: hasFullPay ? '٦٠٪ من المبالغ العادية، والدفعات الكاملة بتتحسب ١٠٠٪ ليك' : '60% من كل مبلغ اتقبض فعلاً في الشهر', rows: detail.share, total: docShareTotal },
                 paid: { title: 'سداد على ديون', note: 'كل مبلغ اتدفع على حساب، بتاريخه واسم صاحبه', rows: detail.paid, total: debtPaid }
             };
             const purchasesTotal = purchases.filter(x => x.date && x.date.indexOf(month) === 0).reduce((a, b) => a + (Number(b.total) || 0), 0);
@@ -2861,7 +2903,7 @@
                         <p class="text-[11px] font-bold text-slate-400 mt-1">دوس تشوف كل سطر <i class="fa-solid fa-angle-left text-[9px]"></i></p>
                     </button>
                     <button type="button" onclick="event.stopPropagation(); openReportSheet('share')" class="text-right bg-slate-800 rounded-3xl p-6 hover:opacity-90 transition">
-                        <p class="text-xs font-bold text-slate-300 mb-2"><i class="fa-solid fa-calculator ml-1"></i> حصة الطبيب من الكاش (60%)</p>
+                        <p class="text-xs font-bold text-slate-300 mb-2"><i class="fa-solid fa-calculator ml-1"></i> حصة الطبيب من الكاش</p>
                         <p class="font-black text-4xl text-white">${fmt(docShareTotal)} ج</p>
                         <p class="text-[11px] font-bold text-slate-400 mt-1">دوس تشوف كل سطر <i class="fa-solid fa-angle-left text-[9px]"></i></p>
                     </button>
@@ -2926,20 +2968,20 @@
 
             patients.forEach(p => {
                 if(p.name.toLowerCase().includes(q)) {
-                    let lastDate = p.visits && p.visits.length > 0 ? p.visits[p.visits.length - 1].date : p.date;
+                    let lastDate = getLastMedicalVisitDate(p);
                     if(p.debt > 0 && !p.badDebt) {
                         sgDebt += p.debt; sgDocDebt += p.debt * 0.60;
                         let debtHtml = `<div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-lg transition-all relative overflow-hidden group"><div class="absolute top-0 right-0 w-2 h-full bg-rose-500 group-hover:bg-rose-600 transition-colors"></div><div class="flex justify-between items-start mb-4 pr-3"><div><h3 class="text-xl font-black text-slate-800 mb-1 line-clamp-1" title="${p.name}">${p.name}</h3><p class="text-[11px] font-bold text-slate-400 bg-slate-50 px-2 py-1 rounded-md inline-block"><i class="fa-regular fa-clock ml-1"></i>آخر زيارة: ${lastDate.replace(/-/g, '/')}</p></div></div><div class="bg-rose-50 rounded-2xl p-4 mb-3 flex flex-col justify-center items-center text-center"><span class="text-xs font-bold text-rose-600 mb-1">إجمالي المطلوب من المريض</span><span class="text-3xl font-black text-rose-700">${fmt(p.debt)} ج</span></div><div class="bg-slate-50 rounded-2xl p-4 flex justify-between items-center border border-slate-100"><span class="text-xs font-bold text-slate-600"><i class="fa-solid fa-sack-dollar text-slate-400 ml-1"></i> حصة آجل (60%):</span><span class="text-xl font-black text-slate-800">${fmt((p.debt*0.6).toFixed(0))} ج</span></div><div class="mt-3 bg-white border border-slate-200 rounded-2xl p-3"><p class="text-[11px] font-black text-slate-600 mb-2"><i class="fa-solid fa-hand-holding-dollar text-emerald-600 ml-1"></i> دفع من اللي عليه</p><div class="flex gap-2 items-center"><input type="number" inputmode="decimal" min="0" step="any" value="${p.debt}" class="input-styled text-center font-black flex-1 py-2"><button onclick="payFromDebts(this)" data-name="${p.name}" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-black text-xs shrink-0">دفع</button></div><p class="text-[10px] font-bold text-slate-400 mt-1.5">بيتسجل بتاريخ النهارده، والمبلغ كله أو جزء منه</p></div><button onclick="toggleBadDebtByName(this.dataset.name)" data-name="${p.name}" class="mt-3 w-full bg-slate-100 hover:bg-slate-200 text-slate-600 py-2.5 rounded-xl font-black text-xs transition flex items-center justify-center gap-2"><i class="fa-solid fa-hourglass-half"></i> ميؤوس منه</button></div>`;
                         aggregatedDebtCards.push({ dateObj: new Date(lastDate), html: debtHtml });
                     }
-                    sTot+=p.totalCost; sPaid+=p.paidAmount; sDebt+=p.debt; let docPaid = p.paidAmount * 0.60; sDocPaid += docPaid;
+                    sTot+=p.totalCost; sPaid+=p.paidAmount; sDebt+=p.debt; let docPaid = 0; (p.visits || []).forEach(function (v) { docPaid += doctorShareOf(v); }); sDocPaid += docPaid;
                     let visitCount = p.visits ? p.visits.length : 1; let lastProc = p.visits && p.visits.length>0 ? p.visits[p.visits.length-1].proc : p.proc;
                     let procText = visitCount > 1 ? `آخر إجراء: ${lastProc} (${visitCount} زيارات)` : lastProc;
                     let currentDebtDisplaySmall = '';
                     if (p.debt > 0) currentDebtDisplaySmall = `<p class="font-black text-sm text-rose-600">${fmt(p.debt)} ج</p>`;
                     else if (p.debt < 0) currentDebtDisplaySmall = `<p class="font-black text-sm text-green-600">+${fmt(Math.abs(p.debt))}</p>`;
                     else currentDebtDisplaySmall = `<p class="font-black text-sm text-slate-400">خالص</p>`;
-                    let payHtml = `<div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-lg transition-all relative"><div class="flex justify-between items-center mb-3 border-b border-slate-50 pb-3"><span class="font-black text-lg text-slate-800 line-clamp-1" title="${p.name}">${p.name}</span><span class="text-[10px] font-bold text-slate-500 bg-slate-50 px-2 py-1 rounded-md">${lastDate.replace(/-/g, '/')}</span></div><div class="mb-4 text-center"><span class="inline-block bg-blue-50 text-blue-600 text-[11px] font-bold px-3 py-1.5 rounded-lg max-w-full truncate" title="${procText}">${procText}</span></div><div class="flex justify-between items-center bg-slate-50 rounded-2xl p-3 mb-4"><div class="text-center w-1/3 border-l border-slate-200"><p class="text-[10px] font-bold text-slate-400 mb-1">إجمالي التكلفة</p><p class="font-black text-sm text-slate-700">${fmt(p.totalCost)}</p></div><div class="text-center w-1/3 border-l border-slate-200"><p class="text-[10px] font-bold text-slate-400 mb-1">المدفوع كلياً</p><p class="font-black text-sm text-green-600">${fmt(p.paidAmount)}</p></div><div class="text-center w-1/3"><p class="text-[10px] font-bold text-slate-400 mb-1">الرصيد</p>${currentDebtDisplaySmall}</div></div><div class="bg-blue-600 rounded-2xl p-3.5 flex justify-between items-center text-white shadow-md"><span class="text-xs font-bold text-blue-100">إجمالي حصة كاش (60%)</span><span class="font-black text-xl">${fmt(docPaid.toFixed(0))} ج</span></div></div>`;
+                    let payHtml = `<div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-lg transition-all relative"><div class="flex justify-between items-center mb-3 border-b border-slate-50 pb-3"><span class="font-black text-lg text-slate-800 line-clamp-1" title="${p.name}">${p.name}</span><span class="text-[10px] font-bold text-slate-500 bg-slate-50 px-2 py-1 rounded-md">${lastDate.replace(/-/g, '/')}</span></div><div class="mb-4 text-center"><span class="inline-block bg-blue-50 text-blue-600 text-[11px] font-bold px-3 py-1.5 rounded-lg max-w-full truncate" title="${procText}">${procText}</span></div><div class="flex justify-between items-center bg-slate-50 rounded-2xl p-3 mb-4"><div class="text-center w-1/3 border-l border-slate-200"><p class="text-[10px] font-bold text-slate-400 mb-1">إجمالي التكلفة</p><p class="font-black text-sm text-slate-700">${fmt(p.totalCost)}</p></div><div class="text-center w-1/3 border-l border-slate-200"><p class="text-[10px] font-bold text-slate-400 mb-1">المدفوع كلياً</p><p class="font-black text-sm text-green-600">${fmt(p.paidAmount)}</p></div><div class="text-center w-1/3"><p class="text-[10px] font-bold text-slate-400 mb-1">الرصيد</p>${currentDebtDisplaySmall}</div></div><div class="bg-blue-600 rounded-2xl p-3.5 flex justify-between items-center text-white shadow-md"><span class="text-xs font-bold text-blue-100">حصة الكاش للطبيب</span><span class="font-black text-xl">${fmt(docPaid.toFixed(0))} ج</span></div></div>`;
                     aggregatedCards.push({ dateObj: new Date(lastDate), html: payHtml });
                 }
             });
