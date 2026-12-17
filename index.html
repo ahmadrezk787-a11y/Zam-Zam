@@ -124,6 +124,44 @@
             background-size: contain;
         }
 
+
+        /* ===== المشتريات: سويتش العرض والجدول الجديد ===== */
+        .pur-switch { display: inline-flex; background: #f1f5f9; border-radius: 14px; padding: 4px; gap: 4px; }
+        .pur-switch-btn { border-radius: 10px; padding: 8px 18px; font-size: 13px; font-weight: 900; color: #64748b; transition: all .18s; white-space: nowrap; }
+        .pur-switch-btn.is-on { background: #fff; color: #0f172a; box-shadow: 0 1px 6px rgba(15,23,42,.08); }
+        .pur-stat { background: #fff; border: 1px solid #eef2f7; border-radius: 20px; padding: 14px 16px; box-shadow: 0 2px 14px rgba(15,23,42,.03); }
+        .pur-stat .k { font-size: 11px; font-weight: 900; color: #94a3b8; }
+        .pur-stat .v { font-size: 20px; font-weight: 900; color: #0f172a; margin-top: 4px; letter-spacing: -.02em; }
+        .pur-table { width: 100%; border-collapse: collapse; }
+        .pur-table thead th { position: sticky; top: 0; background: #f8fafc; color: #94a3b8; font-size: 11px; font-weight: 900; padding: 11px 14px; text-align: right; white-space: nowrap; border-bottom: 1px solid #e2e8f0; z-index: 1; }
+        .pur-table tbody td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; font-size: 14px; font-weight: 700; color: #475569; vertical-align: middle; }
+        .pur-table tbody tr:hover td { background: #fafbfc; }
+        .pur-table .pur-num { text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .pur-month-row td { background: #fffaf2 !important; border-bottom: 1px solid #fde9c8; }
+        .pur-name { font-weight: 900; color: #1e293b; }
+        .pur-sub { display: none; font-size: 11px; font-weight: 800; color: #94a3b8; margin-top: 2px; }
+        .pur-del { width: 34px; height: 34px; border-radius: 11px; background: #f8fafc; color: #94a3b8; transition: all .18s; }
+        .pur-del:hover { background: #fff1f2; color: #e11d48; }
+        @media (max-width: 640px) {
+            .pur-opt { display: none; }
+            .pur-sub { display: block; }
+            .pur-table thead th, .pur-table tbody td { padding: 10px 8px; font-size: 13px; }
+        }
+        /* ===== اقتراحات الأصناف ومقارنة السعر ===== */
+        .pur-suggest { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 12px 30px rgba(15,23,42,.12); padding: 6px; max-height: 240px; overflow-y: auto; }
+        .pur-sug { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: right; padding: 9px 12px; border-radius: 11px; transition: background .15s; }
+        .pur-sug:hover { background: #f8fafc; }
+        .pur-hint { margin-top: 8px; font-size: 12px; font-weight: 800; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 8px 12px; }
+        .pur-compare { margin-top: 8px; font-size: 12px; font-weight: 900; border-radius: 12px; padding: 8px 12px; text-align: center; }
+        .pur-compare.is-up { color: #be123c; background: #fff1f2; border: 1px solid #fecdd3; }
+        .pur-compare.is-down { color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; }
+        .pur-compare.is-same { color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; }
+        /* ===== صافي الربح ===== */
+        .prof-mode { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: right; border: 2px solid #e2e8f0; border-radius: 18px; padding: 14px; transition: all .18s; background: #fff; }
+        .prof-mode.is-on { border-color: #10b981; background: #ecfdf5; }
+        .prof-mode .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cbd5e1; flex-shrink: 0; margin-top: 2px; }
+        .prof-mode.is-on .dot { border-color: #10b981; background: #10b981; box-shadow: inset 0 0 0 3px #fff; }
+        .prof-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 14px; background: #f8fafc; margin-bottom: 8px; }
     </style>
 </head>
 <body class="flex h-screen overflow-hidden">
@@ -205,6 +243,7 @@
             <li><button onclick="showTab('payments-section', this)" class="nav-item"><i class="fa-solid fa-money-check-dollar ml-2"></i> حركة الخزينة</button></li>
             <li><button onclick="showTab('debts-section', this)" class="nav-item"><i class="fa-solid fa-hand-holding-dollar ml-2"></i> سجل الديون</button></li>
             <li><button onclick="showTab('purchases-section', this)" class="nav-item"><i class="fa-solid fa-cart-shopping ml-2"></i> المشتريات</button></li>
+            <li><button onclick="showTab('profit-section', this)" class="nav-item"><i class="fa-solid fa-sack-dollar ml-2"></i> صافي الربح</button></li>
             <li><button onclick="showTab('shortages-section', this)" class="nav-item"><i class="fa-solid fa-clipboard-list ml-2"></i> النواقص</button></li>
             <li><button onclick="showTab('bad-debts-section', this)" class="nav-item"><i class="fa-solid fa-hourglass-half ml-2"></i> ديون ميؤوس منها</button></li>
             <li><button onclick="showTab('monthly-report-section', this)" class="nav-item"><i class="fa-solid fa-file-invoice ml-2"></i> تقرير الشهر</button></li>
@@ -245,6 +284,7 @@
                 <button onclick="showTab('payments-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">الخزينة</button>
                 <button onclick="showTab('debts-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">ديون</button>
                 <button onclick="showTab('purchases-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">مشتريات</button>
+<button onclick="showTab('profit-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">صافي الربح</button>
                 <button onclick="showTab('shortages-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">نواقص</button>
                 <button onclick="showTab('bad-debts-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">ميؤوس منه</button>
                 <button onclick="showTab('monthly-report-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">تقرير الشهر</button>
@@ -631,7 +671,11 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
                         <div class="md:col-span-2">
                             <label class="block text-sm font-bold text-slate-700 mb-2 pl-2">اسم الصنف المشتري</label>
-                            <input type="text" id="purItemName" placeholder="مثال: كمامات طبية، حقن..." class="input-styled" required>
+                            <div class="relative">
+                                <input type="text" id="purItemName" placeholder="مثال: كمامات طبية، حقن..." class="input-styled" autocomplete="off" required>
+                                <div id="purSuggestBox" class="pur-suggest hidden"></div>
+                            </div>
+                            <div id="purKnownHint" class="pur-hint hidden"></div>
                         </div>
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2 pl-2">تاريخ الشراء</label>
@@ -646,6 +690,7 @@
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2">سعر القطعة الواحدة (ج.م)</label>
                             <input type="number" id="purPrice" placeholder="0" oninput="calcPurchaseTotal()" class="input-styled !font-black text-slate-800 text-center" required>
+                            <div id="purPriceCompare" class="pur-compare hidden"></div>
                         </div>
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2">الإجمالي (ج.م)</label>
@@ -658,40 +703,92 @@
                 </form>
             </div>
 
-            <div class="premium-card p-6 md:p-8 w-full">
-                
-                <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4 border-b border-slate-100 pb-6">
-                    <div class="flex items-center gap-3 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200">
-                        <label class="text-sm font-bold text-slate-500">مشتريات شهر:</label>
+            <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
+                <div class="pur-stat">
+                    <p class="k">إجمالي المشتريات من الأول</p>
+                    <p class="v" id="purAllTotal">0 ج</p>
+                </div>
+                <div class="pur-stat">
+                    <p class="k" id="purMonthStatLabel">مشتريات الشهر الحالي</p>
+                    <p class="v text-rose-600" id="monthlyPurTotal">0 ج</p>
+                </div>
+                <div class="pur-stat col-span-2 lg:col-span-1">
+                    <p class="k" id="purCountLabel">عدد العمليات المسجلة</p>
+                    <p class="v" id="purCount">0</p>
+                </div>
+            </div>
+
+            <div class="premium-card overflow-hidden w-full">
+                <div class="flex flex-wrap items-center justify-between gap-3 p-4 md:p-5 border-b border-slate-100">
+                    <div class="pur-switch">
+                        <button type="button" id="purTabAll" class="pur-switch-btn is-on" onclick="setPurView('all')">كل المشتريات</button>
+                        <button type="button" id="purTabMonth" class="pur-switch-btn" onclick="setPurView('month')">شهر بشهر</button>
+                    </div>
+                    <div id="purMonthBox" class="hidden items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                        <i class="fa-regular fa-calendar text-slate-400"></i>
                         <input type="month" id="purMonthFilter" onchange="renderPurchases()" class="bg-transparent text-sm font-black text-slate-800 outline-none cursor-pointer">
                     </div>
-                    <div class="bg-rose-50 px-6 py-3 rounded-2xl border border-rose-100 flex items-center gap-3 shadow-inner">
-                        <span class="text-sm font-bold text-rose-700">إجمالي الشهر المحدد:</span>
-                        <span id="monthlyPurTotal" class="text-2xl font-black text-rose-600">0 ج</span>
-                    </div>
                 </div>
-
-                <div class="overflow-x-auto rounded-3xl border border-slate-200 w-full">
-                    <table class="data-table whitespace-nowrap min-w-[500px] w-full">
+                <div class="overflow-x-auto">
+                    <table class="pur-table">
                         <thead>
                             <tr>
                                 <th>التاريخ</th>
                                 <th>الصنف</th>
-                                <th>الكمية</th>
-                                <th>سعر القطعة</th>
-                                <th>الإجمالي</th>
-                                <th>إدارة</th>
+                                <th class="pur-num pur-opt">الكمية</th>
+                                <th class="pur-num pur-opt">سعر القطعة</th>
+                                <th class="pur-num">الإجمالي</th>
+                                <th></th>
                             </tr>
                         </thead>
                         <tbody id="purchasesTableBody"></tbody>
-                        <tfoot>
-                            <tr class="bg-slate-100">
-                                <td colspan="4" class="text-right font-black text-slate-800 pr-6">الإجمالي الكلي (لكل الأوقات):</td>
-                                <td id="purGrandTotal" colspan="2" class="font-black text-rose-600 text-xl text-right pr-4">0 ج</td>
-                            </tr>
-                        </tfoot>
                     </table>
                 </div>
+                <div id="purchasesEmpty" class="hidden p-10 text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center text-2xl mx-auto mb-3"><i class="fa-solid fa-box-open"></i></div>
+                    <p class="font-black text-slate-600">مفيش مشتريات مسجلة هنا</p>
+                    <p class="text-xs font-bold text-slate-400 mt-1">سجل أول صنف من الفورم اللي فوق</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="profit-section" class="tab-section hidden fade-in max-w-4xl mx-auto w-full">
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl shadow-inner"><i class="fa-solid fa-sack-dollar"></i></div>
+                <div>
+                    <h2 class="text-3xl font-black text-slate-800">صافي الربح</h2>
+                    <p class="text-slate-500 font-bold mt-1 text-sm">حصة الطبيب من الكاش ناقص مشتريات الفترة</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="pur-switch">
+                    <button type="button" id="profTabMonth" class="pur-switch-btn is-on" onclick="setProfPeriod('month')">شهر بشهر</button>
+                    <button type="button" id="profTabAll" class="pur-switch-btn" onclick="setProfPeriod('all')">من الأول خالص</button>
+                </div>
+                <div id="profMonthBox" class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                    <i class="fa-regular fa-calendar text-slate-400"></i>
+                    <input type="month" id="profMonthFilter" onchange="renderProfit()" class="bg-transparent text-sm font-black text-slate-800 outline-none cursor-pointer">
+                </div>
+            </div>
+
+            <div class="bg-slate-900 text-white rounded-3xl p-6 md:p-8 mb-5 relative overflow-hidden">
+                <div class="absolute -left-8 -top-10 w-40 h-40 rounded-full bg-emerald-500/20"></div>
+                <p class="text-sm font-bold text-slate-300 mb-1 text-right">صافي الربح</p>
+                <p class="text-5xl font-black tracking-tight text-right"><span id="profitNet" dir="ltr">0 ج</span></p>
+                <p id="profitNetNote" class="text-xs font-bold text-slate-400 mt-2 text-right">&nbsp;</p>
+            </div>
+
+            <div class="premium-card p-5 md:p-6 mb-5">
+                <div class="prof-row"><span class="text-sm font-black text-slate-600"><i class="fa-solid fa-user-doctor text-blue-500 ml-2"></i>حصة الطبيب من الكاش</span><span id="profitShare" class="font-black text-blue-700" dir="ltr">0 ج</span></div>
+                <div class="prof-row"><span class="text-sm font-black text-slate-600"><i class="fa-solid fa-arrow-up text-rose-500 ml-2"></i>المشتريات</span><span id="profitPurch" class="font-black text-rose-600" dir="ltr">0 ج</span></div>
+                <div class="flex justify-between items-center gap-3 px-4 py-4 mt-3 rounded-2xl bg-slate-800 text-white">
+                    <span class="font-black text-sm">صافي الربح</span>
+                    <span id="profitNet2" class="font-black text-2xl" dir="ltr">0 ج</span>
+                </div>
+                <button type="button" onclick="toggleShareDetail()" class="mt-3 text-[11px] font-black text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-xl"><i class="fa-solid fa-calculator ml-1"></i> إزاي اتجمعت حصة الطبيب؟</button>
+                <div id="profitShareDetail" class="hidden mt-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs font-bold text-slate-500 space-y-1.5"></div>
+                <p class="text-[11px] font-bold text-slate-400 mt-3 leading-relaxed"><i class="fa-solid fa-circle-info ml-1"></i> رقم تقريبي: المشتريات بتتحسب في شهر شرائها، مش بالضرورة اللي اشتغلت بيه في نفس الشهر.</p>
             </div>
         </div>
 
@@ -1279,6 +1376,7 @@
             if(tabId === 'add-patient') renderDentalChartUI(); 
             if(tabId === 'accounts-section' || tabId === 'payments-section' || tabId === 'debts-section') renderAllAccounts();
             if(tabId === 'purchases-section') renderPurchases();
+            if(tabId === 'profit-section') renderProfit();
             if(tabId === 'shortages-section') renderShortages();
             if(tabId === 'bad-debts-section') renderBadDebts();
             if(tabId === 'monthly-report-section') { const rm = document.getElementById('reportMonthInput'); if (rm && !rm.value) { const d = new Date(); rm.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); } renderMonthlyReport(); }
@@ -3009,46 +3107,291 @@
             
             purchases.push({ name, date, qty, price, total }); document.getElementById('purchaseForm').reset(); 
             document.getElementById('purDate').valueAsDate = new Date(); document.getElementById('purQty').value = "1";
-            triggerAlert("تم تسجيل المشتريات بنجاح!"); saveAndSyncSystemData(); renderPurchases();
+            triggerAlert("تم تسجيل المشتريات بنجاح!"); saveAndSyncSystemData(); renderPurchases(); renderProfit();
+        }
+
+        // ===================== المشتريات: عرض الكل / شهر بشهر =====================
+        let purView = 'all';
+        const PUR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+        function purMonthName(m) {
+            if (!m || m.length < 7) return 'بدون تاريخ';
+            const y = m.slice(0, 4), mo = parseInt(m.slice(5, 7), 10);
+            return (PUR_MONTHS[mo - 1] || m) + ' ' + y;
+        }
+        function purDateLabel(d) {
+            const info = dateInfo(d);
+            if (!info.ok) return 'بدون تاريخ';
+            const str = String(d).trim();
+            const m = str.match(/^(\d{4})[-\/.](\d{1,2})(?:[-\/.](\d{1,2}))?/);
+            if (m) return String(m[3] || '1').padStart(2, '0') + '/' + String(m[2]).padStart(2, '0');
+            return str;
+        }
+        function setPurView(v) {
+            purView = v;
+            document.getElementById('purTabAll').classList.toggle('is-on', v === 'all');
+            document.getElementById('purTabMonth').classList.toggle('is-on', v === 'month');
+            const box = document.getElementById('purMonthBox');
+            box.classList.toggle('hidden', v !== 'month');
+            box.classList.toggle('flex', v === 'month');
+            if (v === 'month') {
+                const inp = document.getElementById('purMonthFilter');
+                if (!inp.value) {
+                    const latest = purchases.map(p => dateInfo(p.date)).filter(i => i.ok).sort((a, b) => b.m < a.m ? -1 : 1);
+                    const d = new Date();
+                    inp.value = latest.length ? latest[latest.length - 1].m : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+                }
+            }
+            renderPurchases();
         }
 
         function renderPurchases() {
-            const tbody = document.getElementById('purchasesTableBody'); 
-            const selectedMonth = document.getElementById('purMonthFilter').value;
-            tbody.innerHTML = ''; 
-            let grandTotal = 0; 
-            let monthTotal = 0;
-            
-            let shownCount = 0;
-            for (let index = purchases.length - 1; index >= 0; index--) {
-                const p = purchases[index];
-                grandTotal += p.total;
-                const inMonth = !selectedMonth || (p.date && p.date.startsWith(selectedMonth));
-                if (inMonth) monthTotal += p.total;
-                if (!inMonth) continue;
-                shownCount++;
-                tbody.innerHTML += `
-                    <tr>
-                        <td class="text-slate-500">${p.date.replace(/-/g, '/')}</td>
-                        <td class="font-black text-slate-800">${p.name}</td>
-                        <td class="font-bold text-slate-600">${p.qty}</td>
-                        <td class="font-bold text-slate-600">${fmt(p.price)} ج</td>
-                        <td class="font-black text-rose-600">${fmt(p.total)} ج</td>
-                        <td>
-                            <button onclick="deletePurchase(${index})" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </td>
-                    </tr>`; 
-            }
-            
-            if (shownCount === 0) tbody.innerHTML = '<tr><td colspan="6" class="text-center text-slate-400 font-bold py-8">مفيش مشتريات مسجلة في الشهر ده.</td></tr>';
-            document.getElementById('purGrandTotal').innerText = fmt(grandTotal) + ' ج';
-            document.getElementById('monthlyPurTotal').innerText = fmt(monthTotal) + ' ج';
+            const tbody = document.getElementById('purchasesTableBody');
+            const empty = document.getElementById('purchasesEmpty');
+            if (!tbody) return;
+            const inp = document.getElementById('purMonthFilter');
+            const month = (purView === 'month' && inp) ? inp.value : '';
+
+            let allTotal = 0;
+            const groups = {};
+            purchases.forEach((p, index) => {
+                const total = Number(p.total) || 0;
+                allTotal += total;
+                const info = dateInfo(p.date);
+                const key = info.ok ? info.m : '';
+                if (month && key !== month) return;
+                if (!groups[key]) groups[key] = { rows: [], total: 0, sort: info.ok ? info.s : 0 };
+                groups[key].rows.push({ p, index, sort: info.ok ? info.s : 0 });
+                groups[key].total += total;
+            });
+
+            const keys = Object.keys(groups).sort((a, b) => a < b ? 1 : -1);
+            let html = '';
+            keys.forEach(k => {
+                const g = groups[k];
+                g.rows.sort((a, b) => b.sort - a.sort);
+                html += `<tr class="pur-month-row"><td colspan="6">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="font-black text-amber-700 text-sm"><i class="fa-regular fa-calendar ml-2"></i>${purMonthName(k)}</span>
+                        <span class="font-black text-amber-700 text-sm">${fmt(g.total)} ج <span class="text-amber-500/70 font-bold text-[11px] mr-1">· ${g.rows.length} صنف</span></span>
+                    </div></td></tr>`;
+                g.rows.forEach(r => {
+                    const p = r.p;
+                    html += `<tr>
+                        <td class="text-slate-400 font-bold text-xs whitespace-nowrap">${purDateLabel(p.date)}</td>
+                        <td><div class="pur-name truncate">${p.name || 'بدون اسم'}</div><div class="pur-sub">${fmt(Number(p.qty) || 0)} × ${fmt(Number(p.price) || 0)} ج</div></td>
+                        <td class="pur-num pur-opt">${fmt(Number(p.qty) || 0)}</td>
+                        <td class="pur-num pur-opt">${fmt(Number(p.price) || 0)} ج</td>
+                        <td class="pur-num font-black text-rose-600">${fmt(Number(p.total) || 0)} ج</td>
+                        <td class="text-left"><button onclick="deletePurchase(${r.index})" class="pur-del" title="حذف"><i class="fa-solid fa-trash text-xs"></i></button></td>
+                    </tr>`;
+                });
+            });
+            tbody.innerHTML = html;
+            const shown = keys.reduce((a, k) => a + groups[k].rows.length, 0);
+            empty.classList.toggle('hidden', shown > 0);
+            document.getElementById('purAllTotal').innerText = fmt(allTotal) + ' ج';
+            const nowD = new Date();
+            const nowM = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0');
+            const midMonth = month || nowM;
+            const midTotal = purchases.reduce((a, p) => dateInfo(p.date).m === midMonth ? a + (Number(p.total) || 0) : a, 0);
+            document.getElementById('purMonthStatLabel').innerText = month ? ('مشتريات ' + purMonthName(month)) : 'مشتريات الشهر الحالي';
+            document.getElementById('monthlyPurTotal').innerText = fmt(midTotal) + ' ج';
+            document.getElementById('purCountLabel').innerText = month ? ('عدد عمليات ' + purMonthName(month)) : 'إجمالي العمليات من الأول';
+            document.getElementById('purCount').innerText = fmt(shown) + ' عملية';
         }
 
+        // ===================== صافي الربح =====================
+        let profPeriod = 'month';
+
+        function setProfPeriod(p) {
+            profPeriod = p;
+            document.getElementById('profTabMonth').classList.toggle('is-on', p === 'month');
+            document.getElementById('profTabAll').classList.toggle('is-on', p === 'all');
+            document.getElementById('profMonthBox').classList.toggle('hidden', p !== 'month');
+            renderProfit();
+        }
+
+        // نفس رقم «حصة الطبيب من الكاش» اللي في تقرير الشهر بالظبط: ٦٠٪ من كل مبلغ اتقبض،
+        // والدفعة المعلّمة «كله ليا» بتتحسب ١٠٠٪. مش بنحسب نسبة جديدة هنا.
+        function profCashAndShare(month) {
+            let cash = 0, share = 0, normalPaid = 0, fullPaid = 0, normalCount = 0, fullCount = 0;
+            patients.forEach(p => {
+                (p.visits || []).forEach(v => {
+                    const info = dateInfo(v.date);
+                    if (month && info.m !== month) return;
+                    const paid = Number(v.paidAmount) || 0;
+                    cash += paid;
+                    if (paid) {
+                        share += doctorShareOf(v);
+                        if (v && v.doctorFull) { fullPaid += paid; fullCount++; }
+                        else { normalPaid += paid; normalCount++; }
+                    }
+                });
+            });
+            return { cash, share, normalPaid, fullPaid, normalCount, fullCount };
+        }
+
+        function profPurchases(month) {
+            return (purchases || []).reduce((a, p) => {
+                if (!month) return a + (Number(p.total) || 0);
+                return dateInfo(p.date).m === month ? a + (Number(p.total) || 0) : a;
+            }, 0);
+        }
+
+        function renderProfit() {
+            const inp = document.getElementById('profMonthFilter');
+            if (inp && !inp.value) {
+                const d = new Date();
+                inp.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+            }
+            const month = profPeriod === 'month' ? (inp ? inp.value : '') : '';
+            const money = profCashAndShare(month);
+            const bought = Math.round(profPurchases(month));
+            const share = Math.round(money.share);
+            const net = share - bought;
+            const netText = fmt(net) + ' ج';
+
+            document.getElementById('profitShare').innerText = fmt(share) + ' ج';
+            document.getElementById('profitPurch').innerText = fmt(bought) + ' ج';
+            document.getElementById('profitNet').innerText = netText;
+            document.getElementById('profitNet2').innerText = netText;
+            document.getElementById('profitNet').className = (net < 0 ? 'text-rose-400' : 'text-white');
+            document.getElementById('profitNetNote').innerText = (month ? purMonthName(month) : 'من أول يوم لحد النهارده') +
+                ' · حصة الطبيب ' + fmt(share) + ' − مشتريات ' + fmt(bought) + ' = ' + fmt(net);
+
+            const det = document.getElementById('profitShareDetail');
+            if (det) {
+                let rows = '<div class="flex justify-between gap-3"><span>زيارات بنسبة 60% (' + money.normalCount + ' زيارة)</span><span class="font-black text-slate-700" dir="ltr">' + fmt(Math.round(money.normalPaid)) + ' × 60% = ' + fmt(Math.round(money.normalPaid * 0.6)) + '</span></div>';
+                if (money.fullPaid > 0) {
+                    rows += '<div class="flex justify-between gap-3"><span>زيارات معلّمة «كله ليك» (' + money.fullCount + ' زيارة)</span><span class="font-black text-slate-700" dir="ltr">' + fmt(Math.round(money.fullPaid)) + ' × 100% = ' + fmt(Math.round(money.fullPaid)) + '</span></div>';
+                }
+                rows += '<div class="flex justify-between gap-3 pt-1.5 border-t border-slate-200 text-slate-700"><span class="font-black">حصة الطبيب من الكاش</span><span class="font-black" dir="ltr">' + fmt(share) + ' ج</span></div>';
+                rows += '<p class="text-[11px] text-slate-400 font-bold">ده نفس الرقم اللي في «تقرير الشهر» تحت بند «حصة الطبيب من الكاش».</p>';
+                det.innerHTML = rows;
+            }
+        }
+
+        function toggleShareDetail() {
+            const d = document.getElementById('profitShareDetail');
+            if (d) d.classList.toggle('hidden');
+        }
+
+        // ===================== اقتراحات الأصناف ومقارنة السعر =====================
+        let purLastPrice = 0;
+
+        function purNorm(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
+
+        function purItemHistory() {
+            const map = {};
+            (purchases || []).forEach(p => {
+                const n = purNorm(p.name);
+                if (!n) return;
+                const info = dateInfo(p.date);
+                const rec = map[n] || (map[n] = { name: n, count: 0, price: 0, date: '', sort: -1 });
+                rec.count++;
+                const qty = Number(p.qty) || 0;
+                let price = Number(p.price) || 0;
+                if (!price && qty && Number(p.total)) price = Number(p.total) / qty;
+                const ord = info.ok ? info.s : 0;
+                if (ord >= rec.sort) { rec.sort = ord; rec.price = price; rec.date = p.date; }
+            });
+            return map;
+        }
+
+        function purSuggest() {
+            const box = document.getElementById('purSuggestBox');
+            const input = document.getElementById('purItemName');
+            if (!box || !input) return;
+            const q = purNorm(input.value).toLowerCase();
+            const hist = purItemHistory();
+            const names = Object.keys(hist).filter(n => n.toLowerCase() !== q && (!q || n.toLowerCase().includes(q)));
+            names.sort((a, b) => hist[b].sort - hist[a].sort);
+            if (!names.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            box.innerHTML = names.slice(0, 6).map(n => {
+                const h = hist[n];
+                return '<button type="button" data-item="' + n.replace(/"/g, '&quot;') + '" class="pur-sug">' +
+                    '<span class="font-black text-slate-700 text-sm">' + n + '</span>' +
+                    '<span class="text-[11px] font-bold text-slate-400">آخر سعر ' + fmt(h.price) + ' ج · ' + h.count + ' مرة</span>' +
+                    '</button>';
+            }).join('');
+            box.querySelectorAll('button[data-item]').forEach(b => b.addEventListener('mousedown', ev => {
+                ev.preventDefault();
+                purPickItem(b.getAttribute('data-item'));
+            }));
+            box.classList.remove('hidden');
+        }
+
+        function purPickItem(name) {
+            const input = document.getElementById('purItemName');
+            const box = document.getElementById('purSuggestBox');
+            if (!input) return;
+            input.value = name;
+            if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+            purItemHint();
+            const priceEl = document.getElementById('purPrice');
+            if (priceEl) priceEl.focus();
+        }
+
+        function purItemHint() {
+            const input = document.getElementById('purItemName');
+            const hint = document.getElementById('purKnownHint');
+            if (!input || !hint) return;
+            const q = purNorm(input.value).toLowerCase();
+            const hist = purItemHistory();
+            const key = Object.keys(hist).find(n => n.toLowerCase() === q);
+            if (!key) {
+                purLastPrice = 0;
+                hint.classList.add('hidden'); hint.innerHTML = '';
+                const cmp = document.getElementById('purPriceCompare');
+                if (cmp) cmp.classList.add('hidden');
+                return;
+            }
+            const h = hist[key];
+            purLastPrice = h.price;
+            hint.innerHTML = '<i class="fa-solid fa-clock-rotate-left ml-1"></i> جبته قبل كده ' + h.count + ' مرة · آخر مرة ' + purDateLabel(h.date) + ' بـ ' + fmt(h.price) + ' ج للقطعة';
+            hint.classList.remove('hidden');
+            purPriceCompare(purLastPrice);
+        }
+
+        function purPriceCompare(lastPrice) {
+            const cmp = document.getElementById('purPriceCompare');
+            const priceEl = document.getElementById('purPrice');
+            if (!cmp || !priceEl) return;
+            const p = Number(priceEl.value) || 0;
+            if (!lastPrice || !p) { cmp.classList.add('hidden'); return; }
+            const diff = p - lastPrice;
+            if (Math.abs(diff) < 0.001) {
+                cmp.className = 'pur-compare is-same';
+                cmp.innerHTML = '<i class="fa-solid fa-equals ml-1"></i> نفس آخر سعر';
+            } else {
+                const up = diff > 0;
+                const pct = lastPrice ? Math.round(Math.abs(diff / lastPrice) * 100) : 0;
+                cmp.className = 'pur-compare ' + (up ? 'is-up' : 'is-down');
+                cmp.innerHTML = (up ? '<i class="fa-solid fa-arrow-trend-up ml-1"></i> أغلى من آخر مرة بـ ' : '<i class="fa-solid fa-arrow-trend-down ml-1"></i> أرخص من آخر مرة بـ ') +
+                    '<span dir="ltr" class="mx-1">' + fmt(Math.abs(diff)) + ' ج</span>' +
+                    '<span class="text-[11px] opacity-80 mx-1" dir="ltr">' + (up ? '+' : '-') + pct + '%</span>';
+            }
+            cmp.classList.remove('hidden');
+        }
+
+        (function bindPurSuggest() {
+            const nameEl = document.getElementById('purItemName');
+            const priceEl = document.getElementById('purPrice');
+            if (nameEl) {
+                nameEl.addEventListener('input', purSuggest);
+                nameEl.addEventListener('focus', purSuggest);
+                nameEl.addEventListener('change', purItemHint);
+                nameEl.addEventListener('blur', () => setTimeout(() => {
+                    const box = document.getElementById('purSuggestBox');
+                    if (box) box.classList.add('hidden');
+                }, 180));
+            }
+            if (priceEl) priceEl.addEventListener('input', () => purPriceCompare(purLastPrice));
+        })();
+
         function deletePurchase(i) { 
-            showCustomConfirm("هل أنت متأكد من حذف هذا العنصر من المشتريات؟", () => { purchases.splice(i, 1); saveAndSyncSystemData(); renderPurchases(); triggerAlert("تم حذف العنصر بنجاح"); });
+            showCustomConfirm("هل أنت متأكد من حذف هذا العنصر من المشتريات؟", () => { purchases.splice(i, 1); saveAndSyncSystemData(); renderPurchases(); renderProfit(); triggerAlert("تم حذف العنصر بنجاح"); });
         }
 
         function addShortage() { 
