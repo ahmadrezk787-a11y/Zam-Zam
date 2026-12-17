@@ -757,7 +757,7 @@
                 <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl shadow-inner"><i class="fa-solid fa-sack-dollar"></i></div>
                 <div>
                     <h2 class="text-3xl font-black text-slate-800">صافي الربح</h2>
-                    <p class="text-slate-500 font-bold mt-1 text-sm">اللي دخل ناقص المشتريات وناقص اللي خدته</p>
+                    <p class="text-slate-500 font-bold mt-1 text-sm">حصة الطبيب من الكاش ناقص مشتريات الفترة</p>
                 </div>
             </div>
 
@@ -774,76 +774,21 @@
 
             <div class="bg-slate-900 text-white rounded-3xl p-6 md:p-8 mb-5 relative overflow-hidden">
                 <div class="absolute -left-8 -top-10 w-40 h-40 rounded-full bg-emerald-500/20"></div>
-                <p class="text-sm font-bold text-slate-300 mb-1 text-right">صافي الربح بعد نصيبك</p>
+                <p class="text-sm font-bold text-slate-300 mb-1 text-right">صافي الربح</p>
                 <p class="text-5xl font-black tracking-tight text-right"><span id="profitNet" dir="ltr">0 ج</span></p>
                 <p id="profitNetNote" class="text-xs font-bold text-slate-400 mt-2 text-right">&nbsp;</p>
-                <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-                    <span class="text-xs font-bold text-slate-300">ربح العيادة قبل نصيبك (محصل − مشتريات)</span>
-                    <span id="profitBeforeYou" class="font-black text-lg text-emerald-300" dir="ltr">0 ج</span>
-                </div>
             </div>
 
             <div class="premium-card p-5 md:p-6 mb-5">
-                <div class="prof-row"><span class="text-sm font-black text-slate-600"><i class="fa-solid fa-arrow-down text-green-500 ml-2"></i>المحصل من المرضى</span><span id="profitCash" class="font-black text-green-600" dir="ltr">0 ج</span></div>
+                <div class="prof-row"><span class="text-sm font-black text-slate-600"><i class="fa-solid fa-user-doctor text-blue-500 ml-2"></i>حصة الطبيب من الكاش</span><span id="profitShare" class="font-black text-blue-700" dir="ltr">0 ج</span></div>
                 <div class="prof-row"><span class="text-sm font-black text-slate-600"><i class="fa-solid fa-arrow-up text-rose-500 ml-2"></i>المشتريات</span><span id="profitPurch" class="font-black text-rose-600" dir="ltr">0 ج</span></div>
-                <div class="prof-row !bg-emerald-50"><span class="text-sm font-black text-emerald-800"><i class="fa-solid fa-equals text-emerald-500 ml-2"></i>ربح العيادة قبل نصيبك</span><span id="profitBefore" class="font-black text-emerald-700" dir="ltr">0 ج</span></div>
-                <div class="prof-row">
-                    <span class="text-sm font-black text-slate-600"><i class="fa-solid fa-user-doctor text-slate-400 ml-2"></i><span id="profitDoctorLabel">نصيبك انت</span></span>
-                    <span class="flex items-center gap-2">
-                        <button type="button" onclick="toggleShareDetail()" class="text-[11px] font-black text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg">إزاي؟</button>
-                        <span id="profitDoctor" class="font-black text-slate-800" dir="ltr">0 ج</span>
-                    </span>
-                </div>
-                <div id="profitShareDetail" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-2 text-xs font-bold text-slate-500 space-y-1.5"></div>
                 <div class="flex justify-between items-center gap-3 px-4 py-4 mt-3 rounded-2xl bg-slate-800 text-white">
-                    <span class="font-black text-sm">صافي الربح بعد نصيبك</span>
+                    <span class="font-black text-sm">صافي الربح</span>
                     <span id="profitNet2" class="font-black text-2xl" dir="ltr">0 ج</span>
                 </div>
-            </div>
-
-            <div class="premium-card p-5 md:p-6">
-                <h3 class="font-black text-slate-800 mb-1">إزاي أحسب اللي خدته؟</h3>
-                <p class="text-xs font-bold text-slate-400 mb-4">اختار طريقة الحساب، والرقم فوق هيتغير على طول</p>
-                <div class="space-y-2.5">
-                    <button type="button" id="profModeAuto" class="prof-mode" onclick="setProfitMode('auto')">
-                        <span class="dot"></span>
-                        <span class="min-w-0">
-                            <span class="block font-black text-slate-800 text-sm">تلقائي ٦٠٪ من اللي اتقبض</span>
-                            <span class="block text-[11px] font-bold text-slate-400 mt-0.5">بيخصم نصيبك من كل مبلغ اتقبض، والدفعة اللي معلّمة «كله ليا» بتتحسب ١٠٠٪. مش محتاج تسجل حاجة.</span>
-                        </span>
-                    </button>
-                    <button type="button" id="profModeManual" class="prof-mode" onclick="setProfitMode('manual')">
-                        <span class="dot"></span>
-                        <span class="min-w-0">
-                            <span class="block font-black text-slate-800 text-sm">اللي سحبته بإيدك بس</span>
-                            <span class="block text-[11px] font-bold text-slate-400 mt-0.5">تسجل كل مرة تسحب فيها مبلغ، وهو يخصم المسجل بس. مفيد لو سحبت أكتر أو أقل من النسبة.</span>
-                        </span>
-                    </button>
-                    <button type="button" id="profModeBoth" class="prof-mode" onclick="setProfitMode('both')">
-                        <span class="dot"></span>
-                        <span class="min-w-0">
-                            <span class="block font-black text-slate-800 text-sm">الاتنين مع بعض</span>
-                            <span class="block text-[11px] font-bold text-slate-400 mt-0.5">لو سجلت سحبيات في الفترة يخصمها، ولو مفيش سحبيات يخصم ٦٠٪ تلقائي.</span>
-                        </span>
-                    </button>
-                </div>
-
-                <div id="profWithdrawBox" class="hidden mt-6 pt-6 border-t border-slate-100">
-                    <h4 class="font-black text-slate-800 mb-3">سحبيات مسجلة</h4>
-                    <form onsubmit="event.preventDefault(); addWithdrawal();" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-4">
-                        <div class="sm:col-span-4">
-                            <input type="date" id="wdDate" class="input-styled !py-3 text-center cursor-pointer" required>
-                        </div>
-                        <div class="sm:col-span-4">
-                            <input type="number" id="wdAmount" placeholder="المبلغ (ج.م)" min="0" step="any" class="input-styled !py-3 text-center font-black" required>
-                        </div>
-                        <div class="sm:col-span-4">
-                            <button type="submit" class="w-full text-white py-3 rounded-xl font-black transition bg-slate-800 hover:bg-slate-700 flex justify-center items-center gap-2"><i class="fa-solid fa-plus"></i> سجل سحب</button>
-                        </div>
-                    </form>
-                    <div id="profWithdrawList" class="space-y-2"></div>
-                    <p class="text-[11px] font-bold text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-3 mt-3"><i class="fa-solid fa-triangle-exclamation ml-1"></i> دي صفحة معاينة، فالسحبيات اللي بتسجلها هنا مش بتتحفظ على حسابك. أول ما توافق هنخليها تتحفظ.</p>
-                </div>
+                <button type="button" onclick="toggleShareDetail()" class="mt-3 text-[11px] font-black text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-xl"><i class="fa-solid fa-calculator ml-1"></i> إزاي اتجمعت حصة الطبيب؟</button>
+                <div id="profitShareDetail" class="hidden mt-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs font-bold text-slate-500 space-y-1.5"></div>
+                <p class="text-[11px] font-bold text-slate-400 mt-3 leading-relaxed"><i class="fa-solid fa-circle-info ml-1"></i> رقم تقريبي: المشتريات بتتحسب في شهر شرائها، مش بالضرورة اللي اشتغلت بيه في نفس الشهر.</p>
             </div>
         </div>
 
@@ -3258,15 +3203,7 @@
 
         // ===================== صافي الربح =====================
         let profPeriod = 'month';
-        let previewWithdrawals = [];   // في المعاينة بس، مش بتتحفظ على الحساب
 
-        function profitMode() {
-            try { return localStorage.getItem('zz_profit_mode') || 'auto'; } catch (e) { return 'auto'; }
-        }
-        function setProfitMode(m) {
-            try { localStorage.setItem('zz_profit_mode', m); } catch (e) {}
-            renderProfit();
-        }
         function setProfPeriod(p) {
             profPeriod = p;
             document.getElementById('profTabMonth').classList.toggle('is-on', p === 'month');
@@ -3274,8 +3211,11 @@
             document.getElementById('profMonthBox').classList.toggle('hidden', p !== 'month');
             renderProfit();
         }
+
+        // نفس رقم «حصة الطبيب من الكاش» اللي في تقرير الشهر بالظبط: ٦٠٪ من كل مبلغ اتقبض،
+        // والدفعة المعلّمة «كله ليا» بتتحسب ١٠٠٪. مش بنحسب نسبة جديدة هنا.
         function profCashAndShare(month) {
-            let cash = 0, share = 0, charged = 0, normalPaid = 0, fullPaid = 0, normalCount = 0, fullCount = 0;
+            let cash = 0, share = 0, normalPaid = 0, fullPaid = 0, normalCount = 0, fullCount = 0;
             patients.forEach(p => {
                 (p.visits || []).forEach(v => {
                     const info = dateInfo(v.date);
@@ -3287,25 +3227,18 @@
                         if (v && v.doctorFull) { fullPaid += paid; fullCount++; }
                         else { normalPaid += paid; normalCount++; }
                     }
-                    if (!isPaymentVisit(v)) charged += Number(v.totalCost) || 0;
                 });
             });
-            return { cash, share, charged, normalPaid, fullPaid, normalCount, fullCount };
+            return { cash, share, normalPaid, fullPaid, normalCount, fullCount };
         }
+
         function profPurchases(month) {
-            return purchases.reduce((a, p) => {
-                const info = dateInfo(p.date);
-                if (month && info.m !== month) return a;
-                return a + (Number(p.total) || 0);
+            return (purchases || []).reduce((a, p) => {
+                if (!month) return a + (Number(p.total) || 0);
+                return dateInfo(p.date).m === month ? a + (Number(p.total) || 0) : a;
             }, 0);
         }
-        function profWithdrawn(month) {
-            return previewWithdrawals.reduce((a, w) => {
-                const info = dateInfo(w.date);
-                if (month && info.m !== month) return a;
-                return a + (Number(w.amount) || 0);
-            }, 0);
-        }
+
         function renderProfit() {
             const inp = document.getElementById('profMonthFilter');
             if (inp && !inp.value) {
@@ -3314,85 +3247,34 @@
             }
             const month = profPeriod === 'month' ? (inp ? inp.value : '') : '';
             const money = profCashAndShare(month);
-            const bought = profPurchases(month);
-            const withdrawn = profWithdrawn(month);
-            const mode = profitMode();
-            let shown = [];
+            const bought = Math.round(profPurchases(month));
+            const share = Math.round(money.share);
+            const net = share - bought;
+            const netText = fmt(net) + ' ج';
 
-            let taken = 0, label = 'نصيبك انت (60%)';
-            if (mode === 'auto') { taken = money.share; label = 'نصيبك انت (60%)'; }
-            else if (mode === 'manual') { taken = withdrawn; label = 'اللي سحبته'; }
-            else {
-                if (withdrawn > 0) { taken = withdrawn; label = 'اللي سحبته'; }
-                else { taken = money.share; label = 'نصيبك انت (60%)'; }
-            }
-
-            const beforeYou = money.cash - bought;
-            const net = beforeYou - taken;
-            const netText = fmt(Math.round(net)) + ' ج';
-            document.getElementById('profitCash').innerText = fmt(Math.round(money.cash)) + ' ج';
-            document.getElementById('profitPurch').innerText = fmt(Math.round(bought)) + ' ج';
-            document.getElementById('profitBefore').innerText = fmt(Math.round(beforeYou)) + ' ج';
-            document.getElementById('profitBeforeYou').innerText = fmt(Math.round(beforeYou)) + ' ج';
-            document.getElementById('profitDoctorLabel').innerText = label;
-            document.getElementById('profitDoctor').innerText = fmt(Math.round(taken)) + ' ج';
+            document.getElementById('profitShare').innerText = fmt(share) + ' ج';
+            document.getElementById('profitPurch').innerText = fmt(bought) + ' ج';
             document.getElementById('profitNet').innerText = netText;
             document.getElementById('profitNet2').innerText = netText;
             document.getElementById('profitNet').className = (net < 0 ? 'text-rose-400' : 'text-white');
             document.getElementById('profitNetNote').innerText = (month ? purMonthName(month) : 'من أول يوم لحد النهارده') +
-                ' · محصل ' + fmt(Math.round(money.cash)) + ' − مشتريات ' + fmt(Math.round(bought)) + ' − ' + label + ' ' + fmt(Math.round(taken));
+                ' · حصة الطبيب ' + fmt(share) + ' − مشتريات ' + fmt(bought) + ' = ' + fmt(net);
 
             const det = document.getElementById('profitShareDetail');
             if (det) {
-                let rows = '';
-                if (mode === 'auto' || (mode === 'both' && withdrawn <= 0)) {
-                    rows += '<div class="flex justify-between gap-3"><span>زيارات بنسبة 60% (' + money.normalCount + ' زيارة)</span><span class="font-black text-slate-700" dir="ltr">' + fmt(Math.round(money.normalPaid)) + ' × 60% = ' + fmt(Math.round(money.normalPaid * 0.6)) + '</span></div>';
-                    if (money.fullPaid > 0) {
-                        rows += '<div class="flex justify-between gap-3"><span>زيارات معلّمة «كله ليك» (' + money.fullCount + ' زيارة)</span><span class="font-black text-slate-700" dir="ltr">' + fmt(Math.round(money.fullPaid)) + ' × 100% = ' + fmt(Math.round(money.fullPaid)) + '</span></div>';
-                    }
-                    rows += '<div class="flex justify-between gap-3 pt-1.5 border-t border-slate-200 text-slate-700"><span class="font-black">إجمالي نصيبك</span><span class="font-black" dir="ltr">' + fmt(Math.round(money.share)) + ' ج</span></div>';
-                    if (mode === 'both') rows += '<p class="text-[11px] text-amber-600 font-black">مفيش سحبيات مسجلة في الفترة دي، فبنحسب ٦٠٪.</p>';
-                } else {
-                    rows += '<div class="flex justify-between gap-3"><span>سحبيات مسجلة (' + shown.length + ' سحب)</span><span class="font-black text-slate-700" dir="ltr">' + fmt(Math.round(withdrawn)) + ' ج</span></div>';
-                    rows += '<div class="flex justify-between gap-3 pt-1.5 border-t border-slate-200 text-slate-700"><span class="font-black">إجمالي نصيبك</span><span class="font-black" dir="ltr">' + fmt(Math.round(withdrawn)) + ' ج</span></div>';
+                let rows = '<div class="flex justify-between gap-3"><span>زيارات بنسبة 60% (' + money.normalCount + ' زيارة)</span><span class="font-black text-slate-700" dir="ltr">' + fmt(Math.round(money.normalPaid)) + ' × 60% = ' + fmt(Math.round(money.normalPaid * 0.6)) + '</span></div>';
+                if (money.fullPaid > 0) {
+                    rows += '<div class="flex justify-between gap-3"><span>زيارات معلّمة «كله ليك» (' + money.fullCount + ' زيارة)</span><span class="font-black text-slate-700" dir="ltr">' + fmt(Math.round(money.fullPaid)) + ' × 100% = ' + fmt(Math.round(money.fullPaid)) + '</span></div>';
                 }
+                rows += '<div class="flex justify-between gap-3 pt-1.5 border-t border-slate-200 text-slate-700"><span class="font-black">حصة الطبيب من الكاش</span><span class="font-black" dir="ltr">' + fmt(share) + ' ج</span></div>';
+                rows += '<p class="text-[11px] text-slate-400 font-bold">ده نفس الرقم اللي في «تقرير الشهر» تحت بند «حصة الطبيب من الكاش».</p>';
                 det.innerHTML = rows;
             }
-
-            document.getElementById('profModeAuto').classList.toggle('is-on', mode === 'auto');
-            document.getElementById('profModeManual').classList.toggle('is-on', mode === 'manual');
-            document.getElementById('profModeBoth').classList.toggle('is-on', mode === 'both');
-            const box = document.getElementById('profWithdrawBox');
-            box.classList.toggle('hidden', mode === 'auto');
-            const wd = document.getElementById('wdDate');
-            if (wd && !wd.value) { const d = new Date(); wd.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-            const list = document.getElementById('profWithdrawList');
-            shown = previewWithdrawals.filter(w => !month || dateInfo(w.date).m === month);
-            list.innerHTML = shown.length === 0
-                ? '<p class="text-slate-400 font-bold text-center py-4 text-sm">مفيش سحبيات مسجلة في الفترة دي.</p>'
-                : previewWithdrawals.map((w, i) => (month && dateInfo(w.date).m !== month) ? '' : `
-                    <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-100 rounded-2xl p-3">
-                        <span class="font-black text-slate-700 text-sm">${String(w.date).replace(/-/g, '/')}</span>
-                        <span class="font-black text-slate-800">${fmt(w.amount)} ج</span>
-                        <button onclick="removeWithdrawal(${i})" class="pur-del"><i class="fa-solid fa-xmark text-xs"></i></button>
-                    </div>`).join('');
         }
+
         function toggleShareDetail() {
             const d = document.getElementById('profitShareDetail');
             if (d) d.classList.toggle('hidden');
-        }
-        function addWithdrawal() {
-            const d = document.getElementById('wdDate').value;
-            const a = parseFloat(document.getElementById('wdAmount').value) || 0;
-            if (!d || a <= 0) return triggerAlert('اكتب التاريخ والمبلغ', 'error');
-            previewWithdrawals.push({ date: d, amount: a });
-            document.getElementById('wdAmount').value = '';
-            triggerAlert('تم تسجيل السحب في المعاينة');
-            renderProfit();
-        }
-        function removeWithdrawal(i) {
-            previewWithdrawals.splice(i, 1);
-            renderProfit();
         }
 
         // ===================== اقتراحات الأصناف ومقارنة السعر =====================
