@@ -147,6 +147,15 @@
             .pur-sub { display: block; }
             .pur-table thead th, .pur-table tbody td { padding: 10px 8px; font-size: 13px; }
         }
+        /* ===== اقتراحات الأصناف ومقارنة السعر ===== */
+        .pur-suggest { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 12px 30px rgba(15,23,42,.12); padding: 6px; max-height: 240px; overflow-y: auto; }
+        .pur-sug { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: right; padding: 9px 12px; border-radius: 11px; transition: background .15s; }
+        .pur-sug:hover { background: #f8fafc; }
+        .pur-hint { margin-top: 8px; font-size: 12px; font-weight: 800; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 8px 12px; }
+        .pur-compare { margin-top: 8px; font-size: 12px; font-weight: 900; border-radius: 12px; padding: 8px 12px; text-align: center; }
+        .pur-compare.is-up { color: #be123c; background: #fff1f2; border: 1px solid #fecdd3; }
+        .pur-compare.is-down { color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; }
+        .pur-compare.is-same { color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; }
         /* ===== صافي الربح ===== */
         .prof-mode { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: right; border: 2px solid #e2e8f0; border-radius: 18px; padding: 14px; transition: all .18s; background: #fff; }
         .prof-mode.is-on { border-color: #10b981; background: #ecfdf5; }
@@ -662,7 +671,11 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
                         <div class="md:col-span-2">
                             <label class="block text-sm font-bold text-slate-700 mb-2 pl-2">اسم الصنف المشتري</label>
-                            <input type="text" id="purItemName" placeholder="مثال: كمامات طبية، حقن..." class="input-styled" required>
+                            <div class="relative">
+                                <input type="text" id="purItemName" placeholder="مثال: كمامات طبية، حقن..." class="input-styled" autocomplete="off" required>
+                                <div id="purSuggestBox" class="pur-suggest hidden"></div>
+                            </div>
+                            <div id="purKnownHint" class="pur-hint hidden"></div>
                         </div>
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2 pl-2">تاريخ الشراء</label>
@@ -677,6 +690,7 @@
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2">سعر القطعة الواحدة (ج.م)</label>
                             <input type="number" id="purPrice" placeholder="0" oninput="calcPurchaseTotal()" class="input-styled !font-black text-slate-800 text-center" required>
+                            <div id="purPriceCompare" class="pur-compare hidden"></div>
                         </div>
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2">الإجمالي (ج.م)</label>
@@ -3339,6 +3353,119 @@
             previewWithdrawals.splice(i, 1);
             renderProfit();
         }
+
+        // ===================== اقتراحات الأصناف ومقارنة السعر =====================
+        let purLastPrice = 0;
+
+        function purNorm(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
+
+        function purItemHistory() {
+            const map = {};
+            (purchases || []).forEach(p => {
+                const n = purNorm(p.name);
+                if (!n) return;
+                const info = dateInfo(p.date);
+                const rec = map[n] || (map[n] = { name: n, count: 0, price: 0, date: '', sort: -1 });
+                rec.count++;
+                const qty = Number(p.qty) || 0;
+                let price = Number(p.price) || 0;
+                if (!price && qty && Number(p.total)) price = Number(p.total) / qty;
+                const ord = info.ok ? info.s : 0;
+                if (ord >= rec.sort) { rec.sort = ord; rec.price = price; rec.date = p.date; }
+            });
+            return map;
+        }
+
+        function purSuggest() {
+            const box = document.getElementById('purSuggestBox');
+            const input = document.getElementById('purItemName');
+            if (!box || !input) return;
+            const q = purNorm(input.value).toLowerCase();
+            const hist = purItemHistory();
+            const names = Object.keys(hist).filter(n => n.toLowerCase() !== q && (!q || n.toLowerCase().includes(q)));
+            names.sort((a, b) => hist[b].sort - hist[a].sort);
+            if (!names.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            box.innerHTML = names.slice(0, 6).map(n => {
+                const h = hist[n];
+                return '<button type="button" data-item="' + n.replace(/"/g, '&quot;') + '" class="pur-sug">' +
+                    '<span class="font-black text-slate-700 text-sm">' + n + '</span>' +
+                    '<span class="text-[11px] font-bold text-slate-400">آخر سعر ' + fmt(h.price) + ' ج · ' + h.count + ' مرة</span>' +
+                    '</button>';
+            }).join('');
+            box.querySelectorAll('button[data-item]').forEach(b => b.addEventListener('mousedown', ev => {
+                ev.preventDefault();
+                purPickItem(b.getAttribute('data-item'));
+            }));
+            box.classList.remove('hidden');
+        }
+
+        function purPickItem(name) {
+            const input = document.getElementById('purItemName');
+            const box = document.getElementById('purSuggestBox');
+            if (!input) return;
+            input.value = name;
+            if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+            purItemHint();
+            const priceEl = document.getElementById('purPrice');
+            if (priceEl) priceEl.focus();
+        }
+
+        function purItemHint() {
+            const input = document.getElementById('purItemName');
+            const hint = document.getElementById('purKnownHint');
+            if (!input || !hint) return;
+            const q = purNorm(input.value).toLowerCase();
+            const hist = purItemHistory();
+            const key = Object.keys(hist).find(n => n.toLowerCase() === q);
+            if (!key) {
+                purLastPrice = 0;
+                hint.classList.add('hidden'); hint.innerHTML = '';
+                const cmp = document.getElementById('purPriceCompare');
+                if (cmp) cmp.classList.add('hidden');
+                return;
+            }
+            const h = hist[key];
+            purLastPrice = h.price;
+            hint.innerHTML = '<i class="fa-solid fa-clock-rotate-left ml-1"></i> جبته قبل كده ' + h.count + ' مرة · آخر مرة ' + purDateLabel(h.date) + ' بـ ' + fmt(h.price) + ' ج للقطعة';
+            hint.classList.remove('hidden');
+            purPriceCompare(purLastPrice);
+        }
+
+        function purPriceCompare(lastPrice) {
+            const cmp = document.getElementById('purPriceCompare');
+            const priceEl = document.getElementById('purPrice');
+            if (!cmp || !priceEl) return;
+            const p = Number(priceEl.value) || 0;
+            if (!lastPrice || !p) { cmp.classList.add('hidden'); return; }
+            const diff = p - lastPrice;
+            if (Math.abs(diff) < 0.001) {
+                cmp.className = 'pur-compare is-same';
+                cmp.innerHTML = '<i class="fa-solid fa-equals ml-1"></i> نفس آخر سعر';
+            } else {
+                const up = diff > 0;
+                const pct = lastPrice ? Math.round(Math.abs(diff / lastPrice) * 100) : 0;
+                cmp.className = 'pur-compare ' + (up ? 'is-up' : 'is-down');
+                cmp.innerHTML = (up ? '<i class="fa-solid fa-arrow-trend-up ml-1"></i> أغلى من آخر مرة بـ ' : '<i class="fa-solid fa-arrow-trend-down ml-1"></i> أرخص من آخر مرة بـ ') +
+                    '<span dir="ltr" class="mx-1">' + fmt(Math.abs(diff)) + ' ج</span>' +
+                    '<span class="text-[11px] opacity-80 mx-1" dir="ltr">' + (up ? '+' : '-') + pct + '%</span>';
+            }
+            cmp.classList.remove('hidden');
+        }
+
+        (function bindPurSuggest() {
+            const nameEl = document.getElementById('purItemName');
+            const priceEl = document.getElementById('purPrice');
+            if (nameEl) {
+                nameEl.addEventListener('input', purSuggest);
+                nameEl.addEventListener('focus', purSuggest);
+                nameEl.addEventListener('change', purItemHint);
+                nameEl.addEventListener('blur', () => setTimeout(() => {
+                    const box = document.getElementById('purSuggestBox');
+                    if (box) box.classList.add('hidden');
+                }, 180));
+            }
+            if (priceEl) priceEl.addEventListener('input', () => purPriceCompare(purLastPrice));
+        })();
 
         function deletePurchase(i) { 
             showCustomConfirm("هل أنت متأكد من حذف هذا العنصر من المشتريات؟", () => { purchases.splice(i, 1); saveAndSyncSystemData(); renderPurchases(); renderProfit(); triggerAlert("تم حذف العنصر بنجاح"); });
