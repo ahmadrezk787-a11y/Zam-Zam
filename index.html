@@ -1576,23 +1576,45 @@
 
             const visitedNames = {};
             let visitsCount = 0, paymentsCount = 0, cash = 0, born = 0, owed = 0;
+            // نصيب الطبيب بيتجمع بنفس دالة التطبيق: ٦٠٪ من المدفوع، و١٠٠٪ لو الدفعة معلّمة «كله ليا»
+            let share = 0, normalPaid = 0, fullPaid = 0, fullCount = 0;
+            const todayPayments = [];
+
             patients.forEach(p => {
                 (p.visits || []).forEach(v => {
                     if (dateInfo(v.date).s !== todayNum) return;
                     const paid = Number(v.paidAmount) || 0;
+                    const isPay = isPaymentVisit(v);
                     cash += paid;
-                    if (isPaymentVisit(v)) { paymentsCount++; }
+                    if (isPay) { paymentsCount++; }
                     else {
                         visitsCount++;
                         born += Math.max(0, (Number(v.totalCost) || 0) - paid);
                         visitedNames[(p.name || '').trim().toLowerCase()] = true;
                     }
-                    if (paid > 0) visitedNames[(p.name || '').trim().toLowerCase()] = true;
+                    if (paid > 0) {
+                        visitedNames[(p.name || '').trim().toLowerCase()] = true;
+                        const sh = doctorShareOf(v);
+                        share += sh;
+                        if (v.doctorFull) { fullPaid += paid; fullCount++; } else { normalPaid += paid; }
+                        todayPayments.push({
+                            name: (p.name || '-').trim(),
+                            proc: (v.proc || '').trim() || (isPay ? 'سداد على حساب' : 'زيارة'),
+                            paid: paid,
+                            share: sh,
+                            full: !!v.doctorFull
+                        });
+                    }
                 });
                 allocPatientDebts(p).forEach(r => { if (r.s === todayNum) owed += (r.born - r.paid); });
             });
+
+            const purchasesToday = (purchases || []).filter(x => dateInfo(x.date).s === todayNum);
+            const boughtToday = purchasesToday.reduce((a, x) => a + (Number(x.total) || 0), 0);
+            const netToday = share - boughtToday;
+
             const peopleCount = Object.keys(visitedNames).length;
-            const hasAnything = visitsCount > 0 || paymentsCount > 0 || aptsToday.length > 0;
+            const hasAnything = visitsCount > 0 || paymentsCount > 0 || aptsToday.length > 0 || purchasesToday.length > 0;
             let owingPatients = 0;
             patients.forEach(p => {
                 const mine = allocPatientDebts(p).filter(r => r.s === todayNum && (r.born - r.paid) > 0);
@@ -1613,31 +1635,84 @@
                 return;
             }
 
+            // ---------- الهيرو: نصيبك النهارده ----------
+            const shareNote = fullPaid > 0
+                ? 'محصّل ' + fmt(cash) + ' ج · منها ' + fmt(fullPaid) + ' ج كله ليك · مشتريات ' + fmt(boughtToday) + ' ج'
+                : 'محصّل ' + fmt(cash) + ' ج · مشتريات ' + fmt(boughtToday) + ' ج';
+            const hero = `<div class="bg-slate-900 text-white rounded-3xl p-6 md:p-8 mb-5 relative overflow-hidden">
+                    <div class="absolute -left-8 -top-10 w-40 h-40 rounded-full bg-emerald-500/20"></div>
+                    <p class="text-sm font-bold text-slate-300 mb-1 text-right">نصيبك من اللي قبضته النهارده</p>
+                    <p class="text-5xl font-black tracking-tight text-right"><span dir="ltr">${fmt(share)} ج</span></p>
+                    <p class="text-xs font-bold text-slate-400 mt-2 text-right">${shareNote}</p>
+                    <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+                        <span class="text-xs font-bold text-slate-300">صافي النهارده بعد المشتريات (نصيبك − مشتريات النهارده)</span>
+                        <span class="font-black text-lg ${netToday < 0 ? 'text-rose-300' : 'text-emerald-300'}" dir="ltr">${fmt(netToday)} ج</span>
+                    </div>
+                </div>`;
+
+            // ---------- ٣ بطاقات صغيرة ----------
             const peopleSub = [visitsCount ? fmt(visitsCount) + ' زيارة' : '', paymentsCount ? fmt(paymentsCount) + ' سداد' : ''].filter(Boolean).join(' · ');
-            const cardsHtml = `<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6">
-                        <p class="text-xs font-bold text-slate-500 mb-2"><i class="fa-solid fa-users ml-1"></i> مرضى النهارده</p>
-                        ${peopleCount > 0
-                            ? `<p class="font-black text-4xl text-slate-800">${fmt(peopleCount)}</p>
-                        <p class="text-[11px] font-bold text-slate-400 mt-1">${peopleSub || 'مفيش زيارات'}</p>`
-                            : `<p class="font-black text-xl text-slate-500 leading-snug">لسه محدش جه النهارده</p>
-                        <p class="text-[11px] font-bold text-slate-400 mt-2">${aptsToday.length ? 'فيه ' + fmt(aptsToday.length) + ' موعد مستني' : 'مفيش زيارات ولا مواعيد'}</p>`}
+            const tiles = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                    <div class="pur-stat">
+                        <p class="k"><i class="fa-solid fa-users ml-1"></i> مرضى النهارده</p>
+                        <p class="v">${fmt(peopleCount)}</p>
+                        <p class="text-[11px] font-bold text-slate-400 mt-1">${peopleSub || 'مفيش زيارات'}</p>
                     </div>
-                    <div class="bg-green-50 border border-green-100 rounded-3xl p-6">
-                        <p class="text-xs font-bold text-green-700 mb-2"><i class="fa-solid fa-money-bill-wave ml-1"></i> اللي اتقبض النهارده</p>
-                        ${cash > 0
-                            ? `<p class="font-black text-4xl text-green-700">${fmt(cash)} ج</p>
-                        <p class="text-[11px] font-bold text-green-700 mt-1 opacity-70">كاش ودفعات اتقبضت النهارده</p>`
-                            : `<p class="font-black text-xl text-green-700 leading-snug">مفيش كاش اتقبض النهارده</p>
-                        <p class="text-[11px] font-bold text-green-700 mt-2 opacity-70">لسه مفيش دفعة مسجلة</p>`}
+                    <div class="pur-stat">
+                        <p class="k"><i class="fa-solid fa-money-bill-wave ml-1"></i> اللي اتقبض النهارده</p>
+                        <p class="v text-emerald-600">${fmt(cash)} ج</p>
+                        <p class="text-[11px] font-bold text-slate-400 mt-1">كاش ودفعات</p>
                     </div>
-                    <div class="bg-rose-50 border border-rose-100 rounded-3xl p-6">
-                        <p class="text-xs font-bold text-rose-700 mb-2"><i class="fa-solid fa-receipt ml-1"></i> الباقي من النهارده</p>
-                        ${owed > 0
-                            ? `<p class="font-black text-4xl text-rose-600">${fmt(owed)} ج</p>
-                        <p class="text-[11px] font-bold text-rose-700 mt-1 opacity-70">${born > owed ? 'اتولد ' + fmt(born) + ' ج · اتسدد منه ' + fmt(born - owed) + ' ج' : (owingPatients > 1 ? 'على ' + fmt(owingPatients) + ' مرضى' : 'على مريض واحد') + ' من زيارات النهارده'}</p>`
-                            : `<p class="font-black text-xl text-rose-500 leading-snug">مفيش باقي على حد النهارده</p>
-                        <p class="text-[11px] font-bold text-rose-700 mt-2 opacity-70">${born > 0 ? 'كل زيارات النهارده اتسددت' : 'مفيش زيارات لسه عليها فلوس'}</p>`}
+                    <div class="pur-stat">
+                        <p class="k"><i class="fa-solid fa-cart-shopping ml-1"></i> مشتريات النهارده</p>
+                        <p class="v text-rose-600">${fmt(boughtToday)} ج</p>
+                        <p class="text-[11px] font-bold text-slate-400 mt-1">${purchasesToday.length ? fmt(purchasesToday.length) + ' صنف' : 'مفيش مشتريات'}</p>
+                    </div>
+                    <div class="pur-stat">
+                        <p class="k"><i class="fa-solid fa-receipt ml-1"></i> الباقي على المرضى</p>
+                        <p class="v ${owed > 0 ? 'text-rose-600' : 'text-slate-800'}">${fmt(owed)} ج</p>
+                        <p class="text-[11px] font-bold text-slate-400 mt-1">${owed > 0 ? (owingPatients > 1 ? 'على ' + fmt(owingPatients) + ' مرضى' : 'على مريض واحد') + ' من زيارات النهارده' : 'مفيش باقي على حد'}</p>
+                    </div>
+                </div>`;
+
+            // ---------- تفاصيل عند الطلب ----------
+            const payRows = todayPayments.length
+                ? todayPayments.map(r => `<div class="flex items-center justify-between gap-3 bg-white border border-slate-100 rounded-2xl p-3">
+                        <div class="min-w-0">
+                            <p class="font-black text-slate-800 text-sm truncate">${r.name}</p>
+                            <p class="text-[11px] font-bold text-slate-400 mt-0.5 truncate">${r.proc}${r.full ? ' · كله ليك' : ''}</p>
+                        </div>
+                        <div class="text-left shrink-0">
+                            <p class="font-black text-slate-800 text-sm" dir="ltr">${fmt(r.paid)} ج</p>
+                            <p class="text-[11px] font-bold text-emerald-600" dir="ltr">نصيبك ${fmt(r.share)} ج</p>
+                        </div>
+                    </div>`).join('')
+                : '<p class="text-slate-400 font-bold text-center py-4 text-sm">مفيش دفعات اتقبضت النهارده.</p>';
+
+            const buyRows = purchasesToday.length
+                ? purchasesToday.map(x => `<div class="flex items-center justify-between gap-3 bg-white border border-slate-100 rounded-2xl p-3">
+                        <div class="min-w-0">
+                            <p class="font-black text-slate-800 text-sm truncate">${x.name || 'بدون اسم'}</p>
+                            <p class="text-[11px] font-bold text-slate-400 mt-0.5" dir="ltr">${fmt(Number(x.qty) || 0)} × ${fmt(Number(x.price) || 0)} ج</p>
+                        </div>
+                        <p class="font-black text-rose-600 text-sm shrink-0" dir="ltr">${fmt(Number(x.total) || 0)} ج</p>
+                    </div>`).join('')
+                : '<p class="text-slate-400 font-bold text-center py-4 text-sm">مفيش مشتريات اتسجلت النهارده.</p>';
+
+            const details = `<div class="premium-card p-5 md:p-6 mb-5">
+                    <button type="button" onclick="toggleTodayDetails()" class="w-full flex items-center justify-between gap-3">
+                        <span class="font-black text-slate-800"><i class="fa-solid fa-list-ul text-blue-600 ml-2"></i>تفاصيل النهارده</span>
+                        <span id="todayDetailsChevron" class="text-[11px] font-black text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">افتح <i class="fa-solid fa-chevron-down mr-1"></i></span>
+                    </button>
+                    <div id="todayDetailsBody" class="hidden mt-5 space-y-5">
+                        <div>
+                            <h4 class="text-sm font-black text-slate-700 mb-2"><i class="fa-solid fa-money-bill-wave text-emerald-500 ml-1"></i> الدفعات اللي اتقبضت النهارده</h4>
+                            <div class="space-y-2">${payRows}</div>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-black text-slate-700 mb-2"><i class="fa-solid fa-cart-shopping text-rose-500 ml-1"></i> مشتريات النهارده</h4>
+                            <div class="space-y-2">${buyRows}</div>
+                        </div>
                     </div>
                 </div>`;
 
@@ -1663,10 +1738,18 @@
                         </div>`;
                 }).join('');
 
-            box.innerHTML = cardsHtml + newVisitRow + `<div class="premium-card p-6">
+            box.innerHTML = hero + tiles + newVisitRow + details + `<div class="premium-card p-6">
                     <h3 class="text-lg font-black text-slate-800 mb-4"><i class="fa-regular fa-calendar-check text-blue-600 ml-2"></i>مواعيد النهارده</h3>
                     <div class="space-y-3">${aptHtml}</div>
                 </div>`;
+        }
+
+        function toggleTodayDetails() {
+            const body = document.getElementById('todayDetailsBody');
+            const chip = document.getElementById('todayDetailsChevron');
+            if (!body) return;
+            const open = body.classList.toggle('hidden') === false;
+            if (chip) chip.innerHTML = open ? 'اقفل <i class="fa-solid fa-chevron-up mr-1"></i>' : 'افتح <i class="fa-solid fa-chevron-down mr-1"></i>';
         }
 
         function startNewVisitFromToday() {
