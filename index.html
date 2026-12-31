@@ -1930,9 +1930,10 @@
             closeSelectVisitModal();
             editIndex = pIndex;
             editVisitIndex = vIndex;
-            editPatientKey = p.name;
-            
+
             const p = patients[pIndex];
+            // لازم بعد ما p تتعرف، وإلا بيضرب ReferenceError والزرار يبان ميت
+            editPatientKey = p.name;
             const v = p.visits && p.visits.length > 0 ? p.visits[vIndex] : p;
 
             document.getElementById('patientName').value = p.name; 
