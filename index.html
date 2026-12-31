@@ -237,7 +237,7 @@
         
         <ul class="space-y-2 flex-1">
             <li><button onclick="showTab('today-section', this)" class="nav-item"><i class="fa-solid fa-sun ml-2"></i> النهارده</button></li>
-            <li><button onclick="showTab('add-patient', this)" class="nav-item active"><i class="fa-solid fa-notes-medical ml-2"></i> تسجيل زيارة</button></li>
+            <li><button onclick="resetVisitFormForNew(); showTab('add-patient', this)" class="nav-item active"><i class="fa-solid fa-notes-medical ml-2"></i> تسجيل زيارة</button></li>
             <li><button onclick="showTab('patients-list', this)" class="nav-item"><i class="fa-solid fa-users-rectangle ml-2"></i> سجل المرضى</button></li>
             <li><button onclick="showTab('appointments-section', this)" class="nav-item"><i class="fa-solid fa-calendar-days ml-2"></i> المواعيد القادمة</button></li>
             <li><button onclick="showTab('accounts-section', this)" class="nav-item"><i class="fa-solid fa-chart-pie ml-2"></i> الملخص المالي</button></li>
@@ -278,7 +278,7 @@
             </div>
             <div class="flex flex-wrap gap-1.5 w-full justify-center mt-2" id="mobileNavMenu">
 <button onclick="showTab('today-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">النهارده</button>
-                                <button onclick="showTab('add-patient', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-blue-600 hover:bg-blue-500 py-2.5 rounded-xl text-[10px] font-bold transition">زيارة</button>
+                                <button onclick="resetVisitFormForNew(); showTab('add-patient', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-blue-600 hover:bg-blue-500 py-2.5 rounded-xl text-[10px] font-bold transition">زيارة</button>
                 <button onclick="showTab('patients-list', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">المرضى</button>
                 <button onclick="showTab('appointments-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">مواعيد</button>
                 <button onclick="showTab('accounts-section', this)" class="mobile-nav-btn flex-1 min-w-[22%] bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-[10px] font-bold transition">ملخص</button>
@@ -321,6 +321,10 @@
                 </div>
             </div>
 
+            <div id="visitEditBanner" class="hidden mb-5 flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
+                <p class="text-sm font-black text-amber-800"><i class="fa-solid fa-pen-to-square ml-2"></i>انت بتعدل بيانات: <span id="visitEditName"></span></p>
+                <button type="button" onclick="resetVisitFormForNew()" class="text-[11px] font-black text-amber-800 bg-white border border-amber-200 hover:bg-amber-100 px-3 py-2 rounded-xl whitespace-nowrap">زيارة جديدة بدل التعديل</button>
+            </div>
             <form id="patientForm" class="space-y-8" onsubmit="event.preventDefault();">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div class="relative">
@@ -1133,6 +1137,7 @@
                 if (Array.isArray(data.purchasesList)) purchases = data.purchasesList;
                 if (Array.isArray(data.shortagesList)) shortages = data.shortagesList;
                 if (Array.isArray(data.appointmentsList)) appointments = data.appointmentsList;
+                editIndex = null; editVisitIndex = null; editPatientKey = null;
                 lastCommittedSnapshot = currentStateSnapshot();
                 renderTable(); renderAllAccounts(); renderPurchases(); renderShortages(); renderAppointments();
                 saveAndSyncSystemData();
@@ -1456,7 +1461,11 @@
             const __dfp = document.getElementById('doctorFullPay');
             if (__dfp && __dfp.checked && paidAmount > 0) vObj.doctorFull = true;
 
-            if (editIndex === null) {
+            // تعديل حقيقي = فيه فهرس واسم محفوظ. فهرس لوحده معناه ضغطة تعديل قديمة فشلت،
+            // ووقتها الحفظ لازم يضيف مريض جديد بدل ما يكتب فوق حد تاني.
+            const __isRealEdit = (editIndex !== null) && !!editPatientKey;
+            if (!__isRealEdit) {
+                if (editIndex !== null) { editIndex = null; editVisitIndex = null; editPatientKey = null; }
                 if (type === 'متابعة' || type === 'تسديد دفعة') {
                     const idx = patients.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
                     if (idx !== -1) {
@@ -1521,6 +1530,8 @@
             document.getElementById('formPreviousDebt').classList.add('hidden');
             document.getElementById('totalCost').readOnly = false; document.getElementById('totalCost').classList.remove('bg-slate-100');
             currentDentalChart = {}; renderDentalChartUI();
+            const __vb = document.getElementById('visitEditBanner');
+            if (__vb) __vb.classList.add('hidden');
             if (__dfp) __dfp.checked = false;
             updateDoctorFullHint();
             btn.innerHTML = `<i class="fa-solid fa-check"></i> حفظ بيانات الزيارة`; btn.disabled = false;
@@ -1752,8 +1763,33 @@
             if (chip) chip.innerHTML = open ? 'اقفل <i class="fa-solid fa-chevron-up mr-1"></i>' : 'افتح <i class="fa-solid fa-chevron-down mr-1"></i>';
         }
 
+        // فتح «تسجيل زيارة» من القائمة معناه زيارة جديدة: نفضّي الفورم ونلغي أي وضع تعديل
+        function resetVisitFormForNew() {
+            editIndex = null; editVisitIndex = null; editPatientKey = null;
+            const f = document.getElementById('patientForm');
+            if (f) f.reset();
+            const vd = document.getElementById('visitDate');
+            if (vd) vd.valueAsDate = new Date();
+            const sb = document.getElementById('submitBtn');
+            if (sb) sb.innerHTML = '<i class="fa-solid fa-check"></i> حفظ بيانات الزيارة';
+            const fd = document.getElementById('formDebtBadge');
+            if (fd) { fd.innerText = "0 ج.م"; fd.className = "badge badge-gray text-lg px-6 py-2"; }
+            const prev = document.getElementById('formPreviousDebt');
+            if (prev) prev.classList.add('hidden');
+            const tc = document.getElementById('totalCost');
+            if (tc) { tc.readOnly = false; tc.classList.remove('bg-slate-100'); }
+            currentDentalChart = {};
+            if (typeof renderDentalChartUI === 'function') renderDentalChartUI();
+            const dfp = document.getElementById('doctorFullPay');
+            if (dfp) dfp.checked = false;
+            if (typeof updateDoctorFullHint === 'function') updateDoctorFullHint();
+            const banner = document.getElementById('visitEditBanner');
+            if (banner) banner.classList.add('hidden');
+        }
+
         function startNewVisitFromToday() {
             const navBtn = document.querySelector('.nav-item[onclick*="add-patient"]');
+            resetVisitFormForNew();
             showTab('add-patient', navBtn);
         }
 
@@ -1962,6 +1998,10 @@
             renderDentalChartUI();
             
             document.getElementById('submitBtn').innerHTML = `<i class="fa-solid fa-pen text-xl"></i> تحديث بيانات الزيارة`;
+            const __banner = document.getElementById('visitEditBanner');
+            const __bannerName = document.getElementById('visitEditName');
+            if (__banner) __banner.classList.remove('hidden');
+            if (__bannerName) __bannerName.innerText = p.name || '';
             showTab('add-patient', document.querySelector('.mobile-nav-btn')); 
         }
 
